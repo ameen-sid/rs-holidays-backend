@@ -1,0 +1,68 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "sqlserver"
+    url = env("DATABASE_URL")
+}
+
+model User {
+    id                 Int                 @id @default(autoincrement())
+    name               String              @db.NVarChar(150)
+    email              String              @unique
+    mobile             String              @unique @db.NVarChar(15)
+    role               String              @db.NVarChar(50) @default("USER")
+    passwordHash       String              @db.NVarChar(255)
+    isEmailVerified    Boolean             @default(false)
+    accountStatus      String              @db.NVarChar(50) @default("PENDING_VERIFICATION")
+    approvedAt         DateTime?
+    approvedBy         Int?
+    rejectedAt         DateTime?
+    rejectionReason    String?             @db.NVarChar(500)
+    createdAt          DateTime            @default(now())
+    updatedAt          DateTime            @updatedAt
+    verificationTokens VerificationToken[]
+}
+
+model VerificationToken {
+    id        Int       @id @default(autoincrement())
+    tokenHash String    @unique @db.NVarChar(255)
+    userId    Int
+    user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    expiresAt DateTime
+    usedAt    DateTime?
+    createdAt DateTime  @default(now())
+
+    @@index([userId])
+    @@index([tokenHash])
+}
+
+model AllPackages {
+    id          Int @id @default(autoincrement())
+    packageName String @db.NVarChar(255)
+    totalDays   Int @db.Int
+    totalNights Int @db.Int
+    fromPlace   String @db.NVarChar(500)
+    toPlace   String @db.NVarChar(500)
+    departureTime DateTime @db.DateTime
+    arrivalTime DateTime @db.DateTime
+    totalDuration String @db.NVarChar(255)
+    includedInPackage String @db.NVarChar(MAX)
+    packageDescription String @db.NVarChar(MAX)
+    activities String @db.NVarChar(MAX)
+    packageHighlights String @db.NVarChar(MAX)
+    itenary String @db.NVarChar(MAX)
+    inclusions String @db.NVarChar(MAX)
+    exclusions String @db.NVarChar(MAX)
+    price Int @db.Int
+    ratings Float @db.Float
+    importantDetails String @db.NVarChar(MAX)
+    totalSeats Int @db.Int
+    availableSeats Int @db.Int
+    occupiedSeats Int @db.Int
+    packageVideo String @db.NVarChar(500)
+    isActive    Boolean @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}

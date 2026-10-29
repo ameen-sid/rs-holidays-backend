@@ -1,0 +1,144 @@
+import { Request, Response, NextFunction } from "express";
+import { z } from "zod";
+import { AuthService, authService as defaultAuthService } from "../services/auth.service";
+import { signupSchema, verifyEmailSchema, loginSchema } from "../validators/auth.validator";
+import { AppError } from "../utils/helpers/app-error";
+
+export class AuthController {
+  constructor(private readonly authService: AuthService = defaultAuthService) {}
+
+  /**
+   * POST /api/auth/signup
+   */
+  signup = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const validatedData = signupSchema.parse(req.body);
+      const result = await this.authService.signup(validatedData);
+
+      res.status(201).json({
+        success: true,
+        message: result.message,
+        data: result.user,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * POST /api/auth/verify-email
+   * Gets token from req.body (or req.query fallback)
+   */
+  verifyEmail = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      // Get token from req.body or fallback to query param
+      const rawToken = req.body?.token || (typeof req.query?.token === "string" ? req.query.token : undefined);
+      const { token } = verifyEmailSchema.parse({ token: rawToken });
+
+      const result = await this.authService.verifyEmail(token);
+
+      // If browser opened this verification link directly
+      if (req.method === "GET" && req.accepts("html")) {
+        res.status(200).send(`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Verified Successfully</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f0fdf4; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; color: #1f2937; }
+    .card { background: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); text-align: center; max-width: 460px; width: 90%; }
+    .badge { background: #d1fae5; color: #065f46; padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; display: inline-block; margin-bottom: 16px; }
+    h1 { color: #047857; margin: 0 0 12px; font-size: 22px; }
+    p { color: #4b5563; line-height: 1.6; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Verified</div>
+    <h1>Yes, your email is verified!</h1>
+    <p>Welcome to RS Backend. Your account is now active.</p>
+  </div>
+</body>
+</html>
+        `.trim());
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: result.message,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * POST /api/auth/login
+   * Validates credentials, checks active & verified, generates cookie, returns response
+   */
+  login = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const validatedData = loginSchema.parse(req.body);
+      const result = await this.authService.login(validatedData);
+
+      // Generate cookie with token
+      res.cookie("token", result.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Login successful",
+        token: result.token,
+        user: result.user,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  private handleError(error: any, res: Response, next: NextFunction): void {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({
+        success: false,
+        message: "Validation error",
+        errors: error.issues,
+      });
+      return;
+    }
+
+    if (error instanceof AppError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    next(error);
+  }
+}
+
+export const authController = new AuthController();
+export const signup = authController.signup;
+export const verifyEmail = authController.verifyEmail;
+export const login = authController.login;
+export default authController;
