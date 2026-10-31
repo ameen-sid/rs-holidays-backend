@@ -39,30 +39,59 @@ model VerificationToken {
 }
 
 model AllPackages {
-    id          Int @id @default(autoincrement())
-    packageName String @db.NVarChar(255)
-    totalDays   Int @db.Int
-    totalNights Int @db.Int
-    fromPlace   String @db.NVarChar(500)
-    toPlace   String @db.NVarChar(500)
-    departureTime DateTime @db.DateTime
-    arrivalTime DateTime @db.DateTime
-    totalDuration String @db.NVarChar(255)
-    includedInPackage String @db.NVarChar(MAX)
-    packageDescription String @db.NVarChar(MAX)
-    activities String @db.NVarChar(MAX)
-    packageHighlights String @db.NVarChar(MAX)
-    itenary String @db.NVarChar(MAX)
-    inclusions String @db.NVarChar(MAX)
-    exclusions String @db.NVarChar(MAX)
-    price Int @db.Int
-    ratings Float @db.Float
-    importantDetails String @db.NVarChar(MAX)
-    totalSeats Int @db.Int
-    availableSeats Int @db.Int
-    occupiedSeats Int @db.Int
-    packageVideo String @db.NVarChar(500)
-    isActive    Boolean @default(true)
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+    id                 Int              @id @default(autoincrement())
+    packageName        String           @db.NVarChar(255)
+    totalDays          Int              @db.Int
+    totalNights        Int              @db.Int
+    fromPlace          String           @db.NVarChar(500)
+    toPlace            String           @db.NVarChar(500)
+    departureTime      DateTime         @db.DateTime
+    arrivalTime        DateTime         @db.DateTime
+    totalDuration      String           @db.NVarChar(255)
+    includedInPackage  String           @db.NVarChar(MAX)
+    packageDescription String           @db.NVarChar(MAX)
+    activities         String           @db.NVarChar(MAX)
+    packageHighlights  String           @db.NVarChar(MAX)
+    itenary            String           @db.NVarChar(MAX)
+    inclusions         String           @db.NVarChar(MAX)
+    exclusions         String           @db.NVarChar(MAX)
+    price              Int              @db.Int
+    ratings            Float            @db.Float
+    importantDetails   String           @db.NVarChar(MAX)
+    totalSeats         Int              @db.Int
+    availableSeats     Int              @db.Int
+    occupiedSeats      Int              @db.Int
+    packageVideo       String           @db.NVarChar(500)
+    category           String           @default("STANDARD") @db.NVarChar(30)
+    isLastMinute       Boolean          @default(false)
+    isLuxury           Boolean          @default(false)
+    isActive           Boolean          @default(true)
+    createdAt          DateTime         @default(now())
+    updatedAt          DateTime         @updatedAt
+}
+
+model Blogs {
+    id          Int       @id @default(autoincrement())
+    title       String    @db.NVarChar(200)
+    slug        String    @unique @db.NVarChar(250)
+    description String    @db.NVarChar(MAX)
+    image       String?   @db.NVarChar(500)
+    category    String    @db.NVarChar(100)
+    destination String?   @db.NVarChar(150)
+    author      String    @db.NVarChar(150)
+    tags        String?   @db.NVarChar(MAX)
+
+    status      String    @default("DRAFT") @db.NVarChar(20)
+    featured    Boolean   @default(false)
+    views       Int       @default(0)
+
+    metaTitle   String?   @db.NVarChar(200)
+    metaDesc    String?   @db.NVarChar(500)
+
+    publishedAt DateTime?
+    createdAt   DateTime  @default(now())
+    updatedAt   DateTime  @updatedAt
+
+    @@index([status, publishedAt])
+    @@map("Blogs")
 }

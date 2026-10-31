@@ -38,6 +38,9 @@ export class PackageService {
         availableSeats: data.availableSeats,
         occupiedSeats: data.occupiedSeats,
         packageVideo: data.packageVideo,
+        category: data.category,
+        isLastMinute: data.isLastMinute,
+        isLuxury: data.isLuxury,
         isActive: data.isActive,
       },
     });
@@ -46,7 +49,7 @@ export class PackageService {
   }
 
   /**
-   * Get all packages with optional search, isActive filter, and pagination
+   * Get all packages with optional search, category, luxury, last-minute, and active filters
    */
   async getAllPackages(query?: PackageQuery) {
     const page = query?.page && query.page > 0 ? query.page : 1;
@@ -57,6 +60,18 @@ export class PackageService {
 
     if (query?.isActive !== undefined) {
       where.isActive = query.isActive;
+    }
+
+    if (query?.category) {
+      where.category = query.category.toUpperCase();
+    }
+
+    if (query?.isLuxury !== undefined) {
+      where.isLuxury = query.isLuxury;
+    }
+
+    if (query?.isLastMinute !== undefined) {
+      where.isLastMinute = query.isLastMinute;
     }
 
     if (query?.search && query.search.trim().length > 0) {
@@ -87,6 +102,28 @@ export class PackageService {
         totalPages: Math.ceil(total / limit) || 1,
       },
     };
+  }
+
+  /**
+   * Convenience method to fetch luxury packages
+   */
+  async getLuxuryPackages(query?: PackageQuery) {
+    return this.getAllPackages({
+      ...query,
+      isLuxury: true,
+      isActive: query?.isActive !== undefined ? query.isActive : true,
+    });
+  }
+
+  /**
+   * Convenience method to fetch last minute packages
+   */
+  async getLastMinutePackages(query?: PackageQuery) {
+    return this.getAllPackages({
+      ...query,
+      isLastMinute: true,
+      isActive: query?.isActive !== undefined ? query.isActive : true,
+    });
   }
 
   /**

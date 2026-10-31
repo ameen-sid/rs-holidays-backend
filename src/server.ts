@@ -3,13 +3,37 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import authRouter from "./routers/auth.router";
 import packageRouter from "./routers/package.router";
+import blogRouter from "./routers/blog.router";
 import { errorHandler } from "./middlewares/error.middleware";
 import { config } from "./configs";
 
 const app = express();
 
+// CORS configuration to allow requests from frontend (Next.js, Vite admin panel, etc.)
+app.use((req, res, next) => {
+  const origin = req.headers.origin || "*";
+  res.header("Access-Control-Allow-Origin", origin);
+  res.header("Access-Control-Allow-Credentials", "true");
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+  next();
+});
+
 app.use(express.json());
 app.use(cookieParser());
+
+// Health check — always works even without a DB
+app.get("/api/health", (_req, res) => {
+  res.json({
+    success: true,
+    message: "RS Holidays API is running",
+    dbConfigured: Boolean(config.DATABASE_URL),
+    timestamp: new Date().toISOString(),
+  });
+});
 
 // Main Auth routes (mounted at /api/auth and /api)
 app.use("/api/auth", authRouter);
@@ -17,9 +41,19 @@ app.use("/api", authRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", authRouter);
 
-// Package CRUD routes
+// Package CRUD & Specialized routes (/api/packages, /api/packages/luxury, /api/packages/last-minute)
 app.use("/api/packages", packageRouter);
 app.use("/api/v1/packages", packageRouter);
+
+// Convenient alias for luxury packages
+app.use("/api/luxury-packages", (_req, _res, next) => {
+  _req.url = "/luxury" + (_req.url === "/" ? "" : _req.url);
+  packageRouter(_req, _res, next);
+});
+
+// Blog CRUD routes (/api/blogs)
+app.use("/api/blogs", blogRouter);
+app.use("/api/v1/blogs", blogRouter);
 
 // Global Error Handler
 app.use(errorHandler);
@@ -28,7 +62,20 @@ const PORT = config.PORT;
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`);
+    console.log(`\n🚀 Server is running on http://localhost:${PORT}`);
+    console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
+
+    if (!config.DATABASE_URL) {
+      console.warn("\n⚠️  WARNING: DATABASE_URL is not set in your .env file.");
+      console.warn("   All database operations will fail until you configure it.");
+      console.warn("   Edit rs-holidays-backend/.env and add your SQL Server connection string.\n");
+    } else {
+      console.log("✅ Database URL configured");
+    }
+
+    if (!config.SMTP_HOST) {
+      console.warn("⚠️  SMTP not configured — verification emails will not be sent");
+    }
   });
 }
 

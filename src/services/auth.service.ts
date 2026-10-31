@@ -166,9 +166,6 @@ export class AuthService {
       }),
     ]);
 
-    // Print testing verification confirmation to console
-    console.log("yes your email is verified");
-
     // Send welcome email to the verified user
     try {
       await this.emailService.sendWelcomeEmail(tokenRecord.user.email, tokenRecord.user.name);

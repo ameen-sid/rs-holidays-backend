@@ -57,6 +57,52 @@ export class PackageController {
   };
 
   /**
+   * GET /api/packages/luxury
+   * Dedicated endpoint for luxury packages
+   */
+  getLuxuryPackages = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const validatedQuery = packageQuerySchema.parse(req.query);
+      const result = await this.packageService.getLuxuryPackages(validatedQuery);
+
+      res.status(200).json({
+        success: true,
+        data: result.packages,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET /api/packages/last-minute
+   * Dedicated endpoint for last minute packages
+   */
+  getLastMinutePackages = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const validatedQuery = packageQuerySchema.parse(req.query);
+      const result = await this.packageService.getLastMinutePackages(validatedQuery);
+
+      res.status(200).json({
+        success: true,
+        data: result.packages,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
    * GET /api/packages/:id
    */
   getPackageById = async (
@@ -146,6 +192,8 @@ export class PackageController {
 export const packageController = new PackageController();
 export const createPackage = packageController.createPackage;
 export const getAllPackages = packageController.getAllPackages;
+export const getLuxuryPackages = packageController.getLuxuryPackages;
+export const getLastMinutePackages = packageController.getLastMinutePackages;
 export const getPackageById = packageController.getPackageById;
 export const updatePackage = packageController.updatePackage;
 export const deletePackage = packageController.deletePackage;

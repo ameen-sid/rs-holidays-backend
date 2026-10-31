@@ -24,6 +24,9 @@ export const createPackageSchema = z
     availableSeats: z.coerce.number().int().min(0).optional(),
     occupiedSeats: z.coerce.number().int().min(0).optional().default(0),
     packageVideo: z.string().trim().max(500).optional().default(""),
+    category: z.string().trim().max(30).optional().default("STANDARD"),
+    isLastMinute: z.coerce.boolean().optional().default(false),
+    isLuxury: z.coerce.boolean().optional().default(false),
     isActive: z.coerce.boolean().optional().default(true),
   })
   .transform((data) => {
@@ -60,6 +63,9 @@ export const updatePackageSchema = z.object({
   availableSeats: z.coerce.number().int().min(0).optional(),
   occupiedSeats: z.coerce.number().int().min(0).optional(),
   packageVideo: z.string().trim().max(500).optional(),
+  category: z.string().trim().max(30).optional(),
+  isLastMinute: z.coerce.boolean().optional(),
+  isLuxury: z.coerce.boolean().optional(),
   isActive: z.coerce.boolean().optional(),
 });
 
@@ -69,6 +75,19 @@ export const packageIdParamSchema = z.object({
 
 export const packageQuerySchema = z.object({
   search: z.string().trim().optional(),
+  category: z.string().trim().optional(),
+  isLastMinute: z
+    .preprocess((val) => {
+      if (val === "true" || val === true) return true;
+      if (val === "false" || val === false) return false;
+      return val;
+    }, z.boolean().optional()),
+  isLuxury: z
+    .preprocess((val) => {
+      if (val === "true" || val === true) return true;
+      if (val === "false" || val === false) return false;
+      return val;
+    }, z.boolean().optional()),
   isActive: z
     .preprocess((val) => {
       if (val === "true" || val === true) return true;
@@ -79,7 +98,16 @@ export const packageQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
 });
 
+export interface PackageQuery {
+  search?: string | undefined;
+  category?: string | undefined;
+  isLastMinute?: boolean | undefined;
+  isLuxury?: boolean | undefined;
+  isActive?: boolean | undefined;
+  page?: number | undefined;
+  limit?: number | undefined;
+}
+
 export type CreatePackageInput = z.infer<typeof createPackageSchema>;
 export type UpdatePackageInput = z.infer<typeof updatePackageSchema>;
 export type PackageIdParam = z.infer<typeof packageIdParamSchema>;
-export type PackageQuery = z.infer<typeof packageQuerySchema>;
