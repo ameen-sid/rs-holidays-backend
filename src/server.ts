@@ -3,6 +3,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import authRouter from "./routers/auth.router";
 import packageRouter from "./routers/package.router";
+import bookingRouter from "./routers/booking.router";
 import blogRouter from "./routers/blog.router";
 import { errorHandler } from "./middlewares/error.middleware";
 import { config } from "./configs";
@@ -41,9 +42,13 @@ app.use("/api", authRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", authRouter);
 
-// Package CRUD & Specialized routes (/api/packages, /api/packages/luxury, /api/packages/last-minute)
+// Package CRUD & Specialized routes (/api/packages, /api/packages/luxury, etc.)
 app.use("/api/packages", packageRouter);
 app.use("/api/v1/packages", packageRouter);
+
+// Booking CRUD & Filter routes (/api/bookings, /api/bookings/weekend, /api/bookings/last-minute, etc.)
+app.use("/api/bookings", bookingRouter);
+app.use("/api/v1/bookings", bookingRouter);
 
 // Convenient alias for luxury packages
 app.use("/api/luxury-packages", (_req, _res, next) => {

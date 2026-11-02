@@ -17,30 +17,27 @@ export class PackageService {
     const newPackage = await this.prisma.allPackages.create({
       data: {
         packageName: data.packageName,
-        totalDays: data.totalDays,
-        totalNights: data.totalNights,
+        state: data.state,
+        country: data.country,
         fromPlace: data.fromPlace,
         toPlace: data.toPlace,
-        departureTime: data.departureTime,
-        arrivalTime: data.arrivalTime,
-        totalDuration: data.totalDuration,
-        includedInPackage: data.includedInPackage,
-        packageDescription: data.packageDescription,
+        totalDays: data.totalDays,
+        totalNights: data.totalNights,
         activities: data.activities,
-        packageHighlights: data.packageHighlights,
-        itenary: data.itenary,
+        ratings: data.ratings,
+        prices: data.prices,
+        overview: data.overview,
+        itenaries: data.itenaries,
         inclusions: data.inclusions,
         exclusions: data.exclusions,
-        price: data.price,
-        ratings: data.ratings,
+        otherInfo: data.otherInfo,
         importantDetails: data.importantDetails,
-        totalSeats: data.totalSeats,
-        availableSeats: data.availableSeats,
-        occupiedSeats: data.occupiedSeats,
-        packageVideo: data.packageVideo,
-        category: data.category,
-        isLastMinute: data.isLastMinute,
         isLuxury: data.isLuxury,
+        isDomestic: data.isDomestic,
+        isDevine: data.isDevine,
+        isRomantic: data.isRomantic,
+        isHeritage: data.isHeritage,
+        video: data.video,
         isActive: data.isActive,
       },
     });
@@ -49,7 +46,7 @@ export class PackageService {
   }
 
   /**
-   * Get all packages with optional search, category, luxury, last-minute, and active filters
+   * Get all packages with optional search, category flags, and pagination
    */
   async getAllPackages(query?: PackageQuery) {
     const page = query?.page && query.page > 0 ? query.page : 1;
@@ -59,25 +56,51 @@ export class PackageService {
     const where: Prisma.AllPackagesWhereInput = {};
 
     if (query?.isActive !== undefined) {
-      where.isActive = query.isActive;
+      where.isActive = Boolean(query.isActive);
     }
 
-    if (query?.category) {
-      where.category = query.category.toUpperCase();
+    if (query?.state) {
+      where.state = { contains: query.state };
+    }
+
+    if (query?.country) {
+      where.country = { contains: query.country };
+    }
+
+    if (query?.fromPlace) {
+      where.fromPlace = { contains: query.fromPlace };
+    }
+
+    if (query?.toPlace) {
+      where.toPlace = { contains: query.toPlace };
     }
 
     if (query?.isLuxury !== undefined) {
-      where.isLuxury = query.isLuxury;
+      where.isLuxury = Boolean(query.isLuxury);
     }
 
-    if (query?.isLastMinute !== undefined) {
-      where.isLastMinute = query.isLastMinute;
+    if (query?.isDomestic !== undefined) {
+      where.isDomestic = Boolean(query.isDomestic);
+    }
+
+    if (query?.isDevine !== undefined) {
+      where.isDevine = Boolean(query.isDevine);
+    }
+
+    if (query?.isRomantic !== undefined) {
+      where.isRomantic = Boolean(query.isRomantic);
+    }
+
+    if (query?.isHeritage !== undefined) {
+      where.isHeritage = Boolean(query.isHeritage);
     }
 
     if (query?.search && query.search.trim().length > 0) {
       const search = query.search.trim();
       where.OR = [
         { packageName: { contains: search } },
+        { state: { contains: search } },
+        { country: { contains: search } },
         { fromPlace: { contains: search } },
         { toPlace: { contains: search } },
       ];
@@ -89,6 +112,11 @@ export class PackageService {
         skip,
         take: limit,
         orderBy: { createdAt: "desc" },
+        include: {
+          _count: {
+            select: { bookings: true },
+          },
+        },
       }),
       this.prisma.allPackages.count({ where }),
     ]);
@@ -105,33 +133,16 @@ export class PackageService {
   }
 
   /**
-   * Convenience method to fetch luxury packages
-   */
-  async getLuxuryPackages(query?: PackageQuery) {
-    return this.getAllPackages({
-      ...query,
-      isLuxury: true,
-      isActive: query?.isActive !== undefined ? query.isActive : true,
-    });
-  }
-
-  /**
-   * Convenience method to fetch last minute packages
-   */
-  async getLastMinutePackages(query?: PackageQuery) {
-    return this.getAllPackages({
-      ...query,
-      isLastMinute: true,
-      isActive: query?.isActive !== undefined ? query.isActive : true,
-    });
-  }
-
-  /**
-   * Get a package by primary key ID
+   * Get a package by primary key ID (includes scheduled bookings)
    */
   async getPackageById(id: number) {
     const singlePackage = await this.prisma.allPackages.findUnique({
       where: { id },
+      include: {
+        bookings: {
+          orderBy: { departureTime: "asc" },
+        },
+      },
     });
 
     if (!singlePackage) {
@@ -160,17 +171,6 @@ export class PackageService {
       }
     }
 
-    // Auto-adjust availableSeats if totalSeats or occupiedSeats are changed and availableSeats not explicitly provided
-    if (
-      (data.totalSeats !== undefined || data.occupiedSeats !== undefined) &&
-      data.availableSeats === undefined
-    ) {
-      const total = data.totalSeats !== undefined ? data.totalSeats : existingPackage.totalSeats;
-      const occupied =
-        data.occupiedSeats !== undefined ? data.occupiedSeats : existingPackage.occupiedSeats;
-      updateData.availableSeats = Math.max(0, total - occupied);
-    }
-
     const updatedPackage = await this.prisma.allPackages.update({
       where: { id },
       data: updateData,
@@ -196,6 +196,27 @@ export class PackageService {
     });
 
     return { message: "Package deleted successfully" };
+  }
+
+  /** Category filters convenience methods */
+  async getLuxuryPackages(query?: PackageQuery) {
+    return this.getAllPackages({ ...query, isLuxury: true });
+  }
+
+  async getDomesticPackages(query?: PackageQuery) {
+    return this.getAllPackages({ ...query, isDomestic: true });
+  }
+
+  async getDevinePackages(query?: PackageQuery) {
+    return this.getAllPackages({ ...query, isDevine: true });
+  }
+
+  async getRomanticPackages(query?: PackageQuery) {
+    return this.getAllPackages({ ...query, isRomantic: true });
+  }
+
+  async getHeritagePackages(query?: PackageQuery) {
+    return this.getAllPackages({ ...query, isHeritage: true });
   }
 }
 

@@ -15,11 +15,7 @@ export class PackageController {
   /**
    * POST /api/packages
    */
-  createPackage = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  createPackage = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const validatedData = createPackageSchema.parse(req.body);
       const newPackage = await this.packageService.createPackage(validatedData);
@@ -37,11 +33,7 @@ export class PackageController {
   /**
    * GET /api/packages
    */
-  getAllPackages = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  getAllPackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const validatedQuery = packageQuerySchema.parse(req.query);
       const result = await this.packageService.getAllPackages(validatedQuery);
@@ -58,13 +50,8 @@ export class PackageController {
 
   /**
    * GET /api/packages/luxury
-   * Dedicated endpoint for luxury packages
    */
-  getLuxuryPackages = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  getLuxuryPackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const validatedQuery = packageQuerySchema.parse(req.query);
       const result = await this.packageService.getLuxuryPackages(validatedQuery);
@@ -80,17 +67,66 @@ export class PackageController {
   };
 
   /**
-   * GET /api/packages/last-minute
-   * Dedicated endpoint for last minute packages
+   * GET /api/packages/domestic
    */
-  getLastMinutePackages = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  getDomesticPackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const validatedQuery = packageQuerySchema.parse(req.query);
-      const result = await this.packageService.getLastMinutePackages(validatedQuery);
+      const result = await this.packageService.getDomesticPackages(validatedQuery);
+
+      res.status(200).json({
+        success: true,
+        data: result.packages,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET /api/packages/devine
+   */
+  getDevinePackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const validatedQuery = packageQuerySchema.parse(req.query);
+      const result = await this.packageService.getDevinePackages(validatedQuery);
+
+      res.status(200).json({
+        success: true,
+        data: result.packages,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET /api/packages/romantic
+   */
+  getRomanticPackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const validatedQuery = packageQuerySchema.parse(req.query);
+      const result = await this.packageService.getRomanticPackages(validatedQuery);
+
+      res.status(200).json({
+        success: true,
+        data: result.packages,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET /api/packages/heritage
+   */
+  getHeritagePackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const validatedQuery = packageQuerySchema.parse(req.query);
+      const result = await this.packageService.getHeritagePackages(validatedQuery);
 
       res.status(200).json({
         success: true,
@@ -105,11 +141,7 @@ export class PackageController {
   /**
    * GET /api/packages/:id
    */
-  getPackageById = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  getPackageById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = packageIdParamSchema.parse(req.params);
       const pkg = await this.packageService.getPackageById(id);
@@ -126,11 +158,7 @@ export class PackageController {
   /**
    * PUT /api/packages/:id
    */
-  updatePackage = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  updatePackage = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = packageIdParamSchema.parse(req.params);
       const validatedData = updatePackageSchema.parse(req.body);
@@ -149,11 +177,7 @@ export class PackageController {
   /**
    * DELETE /api/packages/:id
    */
-  deletePackage = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  deletePackage = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = packageIdParamSchema.parse(req.params);
       const result = await this.packageService.deletePackage(id);
@@ -193,7 +217,10 @@ export const packageController = new PackageController();
 export const createPackage = packageController.createPackage;
 export const getAllPackages = packageController.getAllPackages;
 export const getLuxuryPackages = packageController.getLuxuryPackages;
-export const getLastMinutePackages = packageController.getLastMinutePackages;
+export const getDomesticPackages = packageController.getDomesticPackages;
+export const getDevinePackages = packageController.getDevinePackages;
+export const getRomanticPackages = packageController.getRomanticPackages;
+export const getHeritagePackages = packageController.getHeritagePackages;
 export const getPackageById = packageController.getPackageById;
 export const updatePackage = packageController.updatePackage;
 export const deletePackage = packageController.deletePackage;

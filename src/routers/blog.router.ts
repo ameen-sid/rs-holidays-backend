@@ -6,14 +6,15 @@ import {
   updateBlog,
   deleteBlog,
 } from "../controllers/blog.controller";
+import { requireAdmin } from "../middlewares/auth.middleware";
 
 const router = Router();
 
-router.post("/", createBlog);
 router.get("/", getAllBlogs);
 router.get("/:idOrSlug", getBlogByIdOrSlug);
-router.put("/:id", updateBlog);
-router.delete("/:id", deleteBlog);
+
+router.post("/", requireAdmin, createBlog);
+router.put("/:id", requireAdmin, updateBlog);
+router.delete("/:id", requireAdmin, deleteBlog);
 
 export default router;
-

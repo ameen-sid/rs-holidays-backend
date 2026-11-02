@@ -39,35 +39,59 @@ model VerificationToken {
 }
 
 model AllPackages {
-    id                 Int              @id @default(autoincrement())
-    packageName        String           @db.NVarChar(255)
-    totalDays          Int              @db.Int
-    totalNights        Int              @db.Int
-    fromPlace          String           @db.NVarChar(500)
-    toPlace            String           @db.NVarChar(500)
-    departureTime      DateTime         @db.DateTime
-    arrivalTime        DateTime         @db.DateTime
-    totalDuration      String           @db.NVarChar(255)
-    includedInPackage  String           @db.NVarChar(MAX)
-    packageDescription String           @db.NVarChar(MAX)
-    activities         String           @db.NVarChar(MAX)
-    packageHighlights  String           @db.NVarChar(MAX)
-    itenary            String           @db.NVarChar(MAX)
-    inclusions         String           @db.NVarChar(MAX)
-    exclusions         String           @db.NVarChar(MAX)
-    price              Int              @db.Int
-    ratings            Float            @db.Float
-    importantDetails   String           @db.NVarChar(MAX)
-    totalSeats         Int              @db.Int
-    availableSeats     Int              @db.Int
-    occupiedSeats      Int              @db.Int
-    packageVideo       String           @db.NVarChar(500)
-    category           String           @default("STANDARD") @db.NVarChar(30)
-    isLastMinute       Boolean          @default(false)
-    isLuxury           Boolean          @default(false)
-    isActive           Boolean          @default(true)
-    createdAt          DateTime         @default(now())
-    updatedAt          DateTime         @updatedAt
+    id                 Int         @id @default(autoincrement())
+    packageName        String      @db.NVarChar(255)
+    state              String      @db.NVarChar(150)
+    country            String      @default("India") @db.NVarChar(150)
+    fromPlace          String      @db.NVarChar(255)
+    toPlace            String      @db.NVarChar(255)
+    totalDays          Int         @db.Int
+    totalNights        Int         @db.Int
+    activities         String      @db.NVarChar(MAX)
+    ratings            Float       @default(0) @db.Float
+    prices             Int         @db.Int
+    overview           String      @db.NVarChar(MAX)
+    itenaries          String      @db.NVarChar(MAX)
+    inclusions         String      @db.NVarChar(MAX)
+    exclusions         String      @db.NVarChar(MAX)
+    otherInfo          String?     @db.NVarChar(MAX)
+    importantDetails   String      @db.NVarChar(MAX)
+    isLuxury           Boolean     @default(false)
+    isDomestic         Boolean     @default(true)
+    isDevine           Boolean     @default(false)
+    isRomantic         Boolean     @default(false)
+    isHeritage         Boolean     @default(false)
+    video              String?     @db.NVarChar(500)
+    isActive           Boolean     @default(true)
+    createdAt          DateTime    @default(now())
+    updatedAt          DateTime    @updatedAt
+
+    bookings           Booking[]
+}
+
+model Booking {
+    id              Int          @id @default(autoincrement())
+    packageId       Int
+    package         AllPackages  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+    departureTime   DateTime     @db.DateTime
+    departurePlace  String       @db.NVarChar(255)
+    arrivalTime     DateTime     @db.DateTime
+    arrivalPlace    String       @db.NVarChar(255)
+    captianName     String       @db.NVarChar(150)
+    vehicleNumber   String       @db.NVarChar(50)
+    vehicleName     String       @db.NVarChar(100)
+    totalSeats      Int          @db.Int
+    bookedSeats     Int          @default(0) @db.Int
+    isWeekendTrip   Boolean      @default(false)
+    isLastMinute    Boolean      @default(false)
+    status          String       @default("OPEN") @db.NVarChar(50)
+    tripPrice       Int?         @db.Int
+    createdAt       DateTime     @default(now())
+    updatedAt       DateTime     @updatedAt
+
+    @@index([packageId])
+    @@index([isWeekendTrip, isLastMinute])
+    @@map("Bookings")
 }
 
 model Blogs {

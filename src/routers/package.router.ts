@@ -3,24 +3,33 @@ import {
   createPackage,
   getAllPackages,
   getLuxuryPackages,
-  getLastMinutePackages,
+  getDomesticPackages,
+  getDevinePackages,
+  getRomanticPackages,
+  getHeritagePackages,
   getPackageById,
   updatePackage,
   deletePackage,
 } from "../controllers/package.controller";
+import { requireAdmin } from "../middlewares/auth.middleware";
 
 const router = Router();
 
-// Package CRUD and Filter endpoints
-router.post("/", createPackage);
+// Public: Package Query & Filter endpoints
 router.get("/", getAllPackages);
 
-// Dedicated sub-endpoints (must come before /:id)
+// Sub-filter endpoints (MUST come before /:id)
 router.get("/luxury", getLuxuryPackages);
-router.get("/last-minute", getLastMinutePackages);
+router.get("/domestic", getDomesticPackages);
+router.get("/devine", getDevinePackages);
+router.get("/romantic", getRomanticPackages);
+router.get("/heritage", getHeritagePackages);
 
 router.get("/:id", getPackageById);
-router.put("/:id", updatePackage);
-router.delete("/:id", deletePackage);
+
+// Protected: Admin / Agent CRUD operations
+router.post("/", requireAdmin, createPackage);
+router.put("/:id", requireAdmin, updatePackage);
+router.delete("/:id", requireAdmin, deletePackage);
 
 export default router;
