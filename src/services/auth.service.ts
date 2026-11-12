@@ -14,15 +14,9 @@ export class AuthService {
   ) {}
 
   /**
-   * Signup API:
-   * 1. Validates user does not already exist
-   * 2. Creates the user record
-   * 3. Checks if user is an agent or regular user
-   * 4. If regular user: creates token, saves to DB, sends verification email
-   * 5. Returns response
+   * Signup API
    */
   async signup(data: SignupInput) {
-    // Check if user already exists with this email or mobile
     const existingUser = await this.prisma.user.findFirst({
       where: {
         OR: [
@@ -39,11 +33,9 @@ export class AuthService {
       throw new AppError("An account with this mobile number already exists", 409);
     }
 
-    // Hash password
     const passwordHash = await hashPassword(data.password);
     const isAgent = (data.role || "").toUpperCase() === "AGENT";
 
-    // Create user in database
     const user = await this.prisma.user.create({
       data: {
         name: data.name,
@@ -67,29 +59,25 @@ export class AuthService {
       },
     });
 
-    // Check if user is agent or regular user
     if (!isAgent) {
-      // If user is not agent: create a token with the userId
       const rawToken = crypto.randomBytes(32).toString("hex");
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24-hour token expiry
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-      // Store token in database
       await this.prisma.verificationToken.create({
         data: {
           userId: user.id,
           tokenHash: rawToken,
+          type: "EMAIL_VERIFICATION",
           expiresAt,
         },
       });
 
-      // Send verification email to the user email
       try {
         await this.emailService.sendUserVerificationEmail(user.email, user.name, rawToken);
       } catch (err) {
         console.error("Failed to send verification email:", err);
       }
 
-      // Return the response
       return {
         user,
         isAgent: false,
@@ -97,7 +85,6 @@ export class AuthService {
       };
     }
 
-    // If user is agent, notify admin and hold for approval
     try {
       await this.emailService.sendAgentApprovalRequestEmail(user.name, user.email, user.createdAt);
     } catch (err) {
@@ -112,19 +99,13 @@ export class AuthService {
   }
 
   /**
-   * Verify Email API:
-   * 1. Checks if the token exists in DB
-   * 2. Verifies token is not expired or already used
-   * 3. Activates the user account (isEmailVerified = true, accountStatus = ACTIVE)
-   * 4. Marks token as used
-   * 5. Sends welcome email to the user
+   * Verify Email API
    */
   async verifyEmail(token: string) {
     if (!token) {
       throw new AppError("Verification token is required", 400);
     }
 
-    // Check if the same token exists in the DB
     const tokenRecord = await this.prisma.verificationToken.findFirst({
       where: {
         OR: [
@@ -149,7 +130,6 @@ export class AuthService {
       throw new AppError("Verification token has expired. Please sign up again.", 400);
     }
 
-    // Verify user and mark token as used
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: tokenRecord.userId },
@@ -166,7 +146,6 @@ export class AuthService {
       }),
     ]);
 
-    // Send welcome email to the verified user
     try {
       await this.emailService.sendWelcomeEmail(tokenRecord.user.email, tokenRecord.user.name);
     } catch (err) {
@@ -174,20 +153,14 @@ export class AuthService {
     }
 
     return {
-      message: "Email verified successfully. Welcome to RS Backend!",
+      message: "Email verified successfully. Welcome to RS Holidays!",
     };
   }
 
   /**
-   * Login API:
-   * 1. Check if user exists by email
-   * 2. Validate password
-   * 3. Check if user is active & verified
-   * 4. Generate JWT token
-   * 5. Return token and user details
+   * Login API
    */
   async login(data: LoginInput) {
-    // 1. Check if user exists
     const user = await this.prisma.user.findUnique({
       where: { email: data.email.toLowerCase() },
     });
@@ -196,13 +169,11 @@ export class AuthService {
       throw new AppError("Invalid email or password", 401);
     }
 
-    // 2. Validate password
     const isPasswordValid = await comparePassword(data.password, user.passwordHash);
     if (!isPasswordValid) {
       throw new AppError("Invalid email or password", 401);
     }
 
-    // 3. Check if user is active & verified
     if (!user.isEmailVerified) {
       throw new AppError("Please verify your email address before logging in", 403);
     }
@@ -211,7 +182,6 @@ export class AuthService {
       throw new AppError("Your account is currently not active", 403);
     }
 
-    // 4. Generate token
     const token = generateJwtToken({
       userId: user.id,
       email: user.email,
@@ -233,6 +203,178 @@ export class AuthService {
     return {
       token,
       user: safeUser,
+    };
+  }
+
+  /**
+   * Forgot Password API
+   * 1. Finds user with existing email
+   * 2. Generates secure reset token & stores in DB (1 hour expiry)
+   * 3. Sends password reset link email
+   */
+  async forgotPassword(email: string) {
+    if (!email) {
+      throw new AppError("Email address is required", 400);
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email: cleanEmail },
+    });
+
+    if (!user) {
+      throw new AppError("No account found with this email address", 404);
+    }
+
+    // Invalidate any existing unused reset tokens for this user
+    await this.prisma.verificationToken.updateMany({
+      where: {
+        userId: user.id,
+        type: "PASSWORD_RESET",
+        usedAt: null,
+      },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+
+    // Generate unique raw token
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+    await this.prisma.verificationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: rawToken,
+        type: "PASSWORD_RESET",
+        expiresAt,
+      },
+    });
+
+    try {
+      await this.emailService.sendForgotPasswordEmail(user.email, user.name, rawToken);
+    } catch (err) {
+      console.error("Failed to send forgot password email:", err);
+    }
+
+    return {
+      success: true,
+      message: "A password reset link has been sent to your email address.",
+      ...(process.env.NODE_ENV !== "production" ? { debugToken: rawToken } : {}),
+    };
+  }
+
+  /**
+   * Verify Reset Token API
+   * Checks if reset token is valid, unused, and not expired
+   */
+  async verifyResetToken(token: string) {
+    if (!token) {
+      throw new AppError("Reset token is required", 400);
+    }
+
+    const cleanToken = token.trim();
+    const tokenRecord = await this.prisma.verificationToken.findFirst({
+      where: {
+        tokenHash: cleanToken,
+        type: "PASSWORD_RESET",
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (!tokenRecord) {
+      throw new AppError("Invalid or expired password reset link", 400);
+    }
+
+    if (tokenRecord.usedAt) {
+      throw new AppError("This password reset link has already been used", 400);
+    }
+
+    if (tokenRecord.expiresAt < new Date()) {
+      throw new AppError("This password reset link has expired. Please request a new one.", 400);
+    }
+
+    return {
+      valid: true,
+      email: tokenRecord.user.email,
+      name: tokenRecord.user.name,
+    };
+  }
+
+  /**
+   * Reset Password API
+   * Verifies token, hashes new password, updates user, marks token used, sends confirmation email
+   */
+  async resetPassword(token: string, newPassword: string) {
+    if (!token) {
+      throw new AppError("Reset token is required", 400);
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      throw new AppError("New password must be at least 6 characters", 400);
+    }
+
+    const cleanToken = token.trim();
+    const tokenRecord = await this.prisma.verificationToken.findFirst({
+      where: {
+        tokenHash: cleanToken,
+        type: "PASSWORD_RESET",
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!tokenRecord) {
+      throw new AppError("Invalid or expired password reset link", 400);
+    }
+
+    if (tokenRecord.usedAt) {
+      throw new AppError("This password reset link has already been used", 400);
+    }
+
+    if (tokenRecord.expiresAt < new Date()) {
+      throw new AppError("This password reset link has expired. Please request a new one.", 400);
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: tokenRecord.userId },
+        data: {
+          passwordHash,
+          updatedAt: new Date(),
+        },
+      }),
+      this.prisma.verificationToken.update({
+        where: { id: tokenRecord.id },
+        data: {
+          usedAt: new Date(),
+        },
+      }),
+    ]);
+
+    try {
+      await this.emailService.sendPasswordResetSuccessEmail(
+        tokenRecord.user.email,
+        tokenRecord.user.name
+      );
+    } catch (err) {
+      console.error("Failed to send password reset success email:", err);
+    }
+
+    return {
+      success: true,
+      message: "Password changed successfully! You can now log in with your new password.",
     };
   }
 }

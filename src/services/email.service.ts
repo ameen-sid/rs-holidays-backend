@@ -3,6 +3,9 @@ import { config } from "../configs";
 import { getUserVerificationEmailTemplate } from "../templates/user-verification-email";
 import { getAgentApprovalRequestEmailTemplate } from "../templates/agent-approval-email";
 import { getWelcomeEmailTemplate } from "../templates/welcome-email";
+import { getForgotPasswordEmailTemplate } from "../templates/forgot-password-email";
+import { getPasswordResetSuccessEmailTemplate } from "../templates/password-reset-success-email";
+import { getAgentVerifiedEmailTemplate } from "../templates/agent-verified-email";
 
 export interface SendMailOptions {
   to: string;
@@ -75,7 +78,7 @@ export class EmailService {
 
     return this.sendEmail({
       to,
-      subject: "Verify Your Email Address - RS Backend",
+      subject: "Verify Your Email Address - RS Holidays",
       html,
       text,
     });
@@ -89,7 +92,7 @@ export class EmailService {
     agentEmail: string,
     registeredAt: Date
   ): Promise<boolean> {
-    const adminDashboardUrl = `${config.FRONTEND_URL}/admin/agents`;
+    const adminDashboardUrl = `${config.FRONTEND_URL}/admin/users`;
     const { html, text } = getAgentApprovalRequestEmailTemplate(
       agentName,
       agentEmail,
@@ -113,7 +116,52 @@ export class EmailService {
 
     return this.sendEmail({
       to,
-      subject: "Welcome to RS Backend - Account Verified!",
+      subject: "Welcome to RS Holidays - Account Verified!",
+      html,
+      text,
+    });
+  }
+
+  /**
+   * Send forgot password email with reset link
+   */
+  async sendForgotPasswordEmail(to: string, name: string, rawToken: string): Promise<boolean> {
+    const encodedToken = encodeURIComponent(rawToken);
+    const resetUrl = `${config.FRONTEND_URL}/reset-password?token=${encodedToken}`;
+    const { html, text } = getForgotPasswordEmailTemplate(name, resetUrl);
+
+    return this.sendEmail({
+      to,
+      subject: "Reset Your RS Holidays Password",
+      html,
+      text,
+    });
+  }
+
+  /**
+   * Send password reset success email
+   */
+  async sendPasswordResetSuccessEmail(to: string, name: string): Promise<boolean> {
+    const { html, text } = getPasswordResetSuccessEmailTemplate(name);
+
+    return this.sendEmail({
+      to,
+      subject: "Your RS Holidays Password Has Been Changed",
+      html,
+      text,
+    });
+  }
+
+  /**
+   * Send agent approval confirmation email
+   */
+  async sendAgentVerifiedEmail(to: string, name: string): Promise<boolean> {
+    const loginUrl = `${config.FRONTEND_URL}/login`;
+    const { html, text } = getAgentVerifiedEmailTemplate(name, loginUrl);
+
+    return this.sendEmail({
+      to,
+      subject: "Your RS Holidays Agent Account Has Been Approved!",
       html,
       text,
     });

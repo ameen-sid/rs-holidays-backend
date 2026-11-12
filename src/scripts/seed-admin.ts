@@ -3,7 +3,7 @@ import { hashPassword } from "../utils/password";
 
 async function seedAdmin() {
   const email = "admin@gmail.com";
-  const rawPassword = "admin@123";
+  const rawPassword = "admin";
   const mobile = "10101010";
   const name = "admin";
   const role = "ADMIN";

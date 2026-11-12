@@ -30,6 +30,7 @@ model VerificationToken {
     tokenHash String    @unique @db.NVarChar(255)
     userId    Int
     user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    type      String?   @default("EMAIL_VERIFICATION") @db.NVarChar(50)
     expiresAt DateTime
     usedAt    DateTime?
     createdAt DateTime  @default(now())
@@ -100,6 +101,7 @@ model Blogs {
     slug        String    @unique @db.NVarChar(250)
     description String    @db.NVarChar(MAX)
     image       String?   @db.NVarChar(500)
+    images      String?   @db.NVarChar(MAX)     // JSON array of additional image URLs
     category    String    @db.NVarChar(100)
     destination String?   @db.NVarChar(150)
     author      String    @db.NVarChar(150)

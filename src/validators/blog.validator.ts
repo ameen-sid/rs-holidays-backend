@@ -15,6 +15,7 @@ export const createBlogSchema = z
     slug: z.string().trim().max(250).optional(),
     description: z.string().trim().min(1, "Description is required"),
     image: z.string().trim().max(500).optional().nullable(),
+    images: z.string().trim().optional().nullable(), // JSON array of extra image URLs
     category: z.string().trim().min(1, "Category is required").max(100),
     destination: z.string().trim().max(150).optional().nullable(),
     author: z.string().trim().min(1, "Author name is required").max(150),
@@ -37,6 +38,7 @@ export const updateBlogSchema = z.object({
   slug: z.string().trim().max(250).optional(),
   description: z.string().trim().min(1).optional(),
   image: z.string().trim().max(500).optional().nullable(),
+  images: z.string().trim().optional().nullable(), // JSON array of extra image URLs
   category: z.string().trim().min(1).max(100).optional(),
   destination: z.string().trim().max(150).optional().nullable(),
   author: z.string().trim().min(1).max(150).optional(),

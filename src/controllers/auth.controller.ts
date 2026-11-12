@@ -1,7 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { AuthService, authService as defaultAuthService } from "../services/auth.service";
-import { signupSchema, verifyEmailSchema, loginSchema } from "../validators/auth.validator";
+import {
+  signupSchema,
+  verifyEmailSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "../validators/auth.validator";
 import { AppError } from "../utils/helpers/app-error";
 
 export class AuthController {
@@ -39,13 +45,11 @@ export class AuthController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      // Get token from req.body or fallback to query param
       const rawToken = req.body?.token || (typeof req.query?.token === "string" ? req.query.token : undefined);
       const { token } = verifyEmailSchema.parse({ token: rawToken });
 
       const result = await this.authService.verifyEmail(token);
 
-      // If browser opened this verification link directly
       if (req.method === "GET" && req.accepts("html")) {
         res.status(200).send(`
 <!DOCTYPE html>
@@ -66,7 +70,7 @@ export class AuthController {
   <div class="card">
     <div class="badge">Verified</div>
     <h1>Yes, your email is verified!</h1>
-    <p>Welcome to RS Backend. Your account is now active.</p>
+    <p>Welcome to RS Holidays. Your account is now active.</p>
   </div>
 </body>
 </html>
@@ -85,7 +89,6 @@ export class AuthController {
 
   /**
    * POST /api/auth/login
-   * Validates credentials, checks active & verified, generates cookie, returns response
    */
   login = async (
     req: Request,
@@ -96,12 +99,11 @@ export class AuthController {
       const validatedData = loginSchema.parse(req.body);
       const result = await this.authService.login(validatedData);
 
-      // Generate cookie with token
       res.cookie("token", result.token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        maxAge: 24 * 60 * 60 * 1000,
       });
 
       res.status(200).json({
@@ -115,11 +117,75 @@ export class AuthController {
     }
   };
 
+  /**
+   * POST /api/auth/forgot-password
+   */
+  forgotPassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { email } = forgotPasswordSchema.parse(req.body);
+      const result = await this.authService.forgotPassword(email);
+
+      res.status(200).json({
+        success: true,
+        message: result.message,
+        ...("debugToken" in result ? { debugToken: result.debugToken } : {}),
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET or POST /api/auth/verify-reset-token
+   */
+  verifyResetToken = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const token = (req.body?.token || req.query?.token) as string;
+      const result = await this.authService.verifyResetToken(token);
+
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * POST /api/auth/reset-password
+   */
+  resetPassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { token, newPassword } = resetPasswordSchema.parse(req.body);
+      const result = await this.authService.resetPassword(token, newPassword);
+
+      res.status(200).json({
+        success: true,
+        message: result.message,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
   private handleError(error: any, res: Response, next: NextFunction): void {
     if (error instanceof z.ZodError) {
       res.status(400).json({
         success: false,
-        message: "Validation error",
+        message: error.issues[0]?.message || "Validation error",
         errors: error.issues,
       });
       return;
@@ -141,4 +207,7 @@ export const authController = new AuthController();
 export const signup = authController.signup;
 export const verifyEmail = authController.verifyEmail;
 export const login = authController.login;
+export const forgotPassword = authController.forgotPassword;
+export const verifyResetToken = authController.verifyResetToken;
+export const resetPassword = authController.resetPassword;
 export default authController;

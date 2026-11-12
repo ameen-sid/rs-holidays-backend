@@ -1,14 +1,20 @@
 import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
+import path from "path";
 import authRouter from "./routers/auth.router";
+import adminAuthRouter from "./routers/adminAuth.router";
 import packageRouter from "./routers/package.router";
 import bookingRouter from "./routers/booking.router";
 import blogRouter from "./routers/blog.router";
+import uploadRouter from "./routers/upload.router";
 import { errorHandler } from "./middlewares/error.middleware";
 import { config } from "./configs";
 
 const app = express();
+
+// Serve uploaded static files
+app.use("/uploads", express.static(path.resolve(process.cwd(), "public", "uploads")));
 
 // CORS configuration to allow requests from frontend (Next.js, Vite admin panel, etc.)
 app.use((req, res, next) => {
@@ -42,6 +48,12 @@ app.use("/api", authRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", authRouter);
 
+// Dedicated Admin Auth routes (/api/admin/auth/login, /api/admin/login, /api/admin/logout, /api/admin/me)
+app.use("/api/admin/auth", adminAuthRouter);
+app.use("/api/admin", adminAuthRouter);
+app.use("/api/v1/admin/auth", adminAuthRouter);
+app.use("/api/v1/admin", adminAuthRouter);
+
 // Package CRUD & Specialized routes (/api/packages, /api/packages/luxury, etc.)
 app.use("/api/packages", packageRouter);
 app.use("/api/v1/packages", packageRouter);
@@ -60,6 +72,10 @@ app.use("/api/luxury-packages", (_req, _res, next) => {
 app.use("/api/blogs", blogRouter);
 app.use("/api/v1/blogs", blogRouter);
 
+// File Upload routes (/api/upload, /api/upload/single, /api/upload/multiple)
+app.use("/api/upload", uploadRouter);
+app.use("/api/v1/upload", uploadRouter);
+
 // Global Error Handler
 app.use(errorHandler);
 
@@ -67,19 +83,19 @@ const PORT = config.PORT;
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(PORT, () => {
-    console.log(`\n🚀 Server is running on http://localhost:${PORT}`);
-    console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
+    console.log(`\nServer is running on http://localhost:${PORT}`);
+    console.log(`Health check: http://localhost:${PORT}/api/health`);
 
     if (!config.DATABASE_URL) {
-      console.warn("\n⚠️  WARNING: DATABASE_URL is not set in your .env file.");
-      console.warn("   All database operations will fail until you configure it.");
-      console.warn("   Edit rs-holidays-backend/.env and add your SQL Server connection string.\n");
+      console.warn("\nWARNING: DATABASE_URL is not set in your .env file.");
+      console.warn("All database operations will fail until you configure it.");
+      console.warn("Edit rs-holidays-backend/.env and add your SQL Server connection string.\n");
     } else {
-      console.log("✅ Database URL configured");
+      console.log("Database URL configured");
     }
 
     if (!config.SMTP_HOST) {
-      console.warn("⚠️  SMTP not configured — verification emails will not be sent");
+      console.warn("SMTP not configured — verification emails will not be sent");
     }
   });
 }

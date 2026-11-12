@@ -26,6 +26,7 @@ export class BlogService {
         slug: finalSlug,
         description: data.description,
         image: data.image ?? null,
+        images: data.images ?? null,
         category: data.category,
         destination: data.destination ?? null,
         author: data.author,
