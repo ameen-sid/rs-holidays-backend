@@ -17,5 +17,6 @@ router.get("/users", auth_middleware_1.requireAdmin, adminAuth_controller_1.getA
 router.patch("/agents/:id/approve", auth_middleware_1.requireAdmin, adminAuth_controller_1.approveAgent);
 router.patch("/agents/:id/reject", auth_middleware_1.requireAdmin, adminAuth_controller_1.rejectAgent);
 router.patch("/users/:id/status", auth_middleware_1.requireAdmin, adminAuth_controller_1.updateUserStatus);
+router.post("/users/:id/logout", auth_middleware_1.requireAdmin, adminAuth_controller_1.terminateUserSession);
 exports.default = router;
 //# sourceMappingURL=adminAuth.router.js.map

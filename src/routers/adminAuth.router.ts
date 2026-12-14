@@ -7,6 +7,7 @@ import {
   approveAgent,
   rejectAgent,
   updateUserStatus,
+  terminateUserSession,
 } from "../controllers/adminAuth.controller";
 import { requireAdmin } from "../middlewares/auth.middleware";
 
@@ -27,6 +28,7 @@ router.get("/users", requireAdmin, getAllUsers);
 router.patch("/agents/:id/approve", requireAdmin, approveAgent);
 router.patch("/agents/:id/reject", requireAdmin, rejectAgent);
 router.patch("/users/:id/status", requireAdmin, updateUserStatus);
+router.post("/users/:id/logout", requireAdmin, terminateUserSession);
 
 export default router;
 

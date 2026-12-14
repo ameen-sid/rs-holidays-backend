@@ -9,6 +9,7 @@ import {
   resetPasswordSchema,
 } from "../validators/auth.validator";
 import { AppError } from "../utils/helpers/app-error";
+import { sessionTracker } from "../services/sessionTracker.service";
 
 export class AuthController {
   constructor(private readonly authService: AuthService = defaultAuthService) {}
@@ -99,6 +100,8 @@ export class AuthController {
       const validatedData = loginSchema.parse(req.body);
       const result = await this.authService.login(validatedData);
 
+      sessionTracker.recordLogin(result.user.id, req);
+
       res.cookie("token", result.token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
@@ -112,6 +115,53 @@ export class AuthController {
         token: result.token,
         user: result.user,
       });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * POST /api/auth/logout
+   */
+  logout = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const userId = req.user?.userId || Number(req.body?.userId);
+      if (userId && !isNaN(userId)) {
+        sessionTracker.recordLogout(userId, false);
+      }
+
+      res.clearCookie("token", {
+        httpOnly: true,
+        sameSite: "lax",
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Logged out successfully",
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * POST /api/auth/heartbeat
+   * Keeps the user's live logged-in status fresh while active on the website
+   */
+  heartbeat = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (req.user?.userId) {
+        sessionTracker.recordHeartbeat(req.user.userId, req);
+      }
+      res.status(200).json({ success: true });
     } catch (error) {
       this.handleError(error, res, next);
     }
@@ -207,6 +257,8 @@ export const authController = new AuthController();
 export const signup = authController.signup;
 export const verifyEmail = authController.verifyEmail;
 export const login = authController.login;
+export const logout = authController.logout;
+export const heartbeat = authController.heartbeat;
 export const forgotPassword = authController.forgotPassword;
 export const verifyResetToken = authController.verifyResetToken;
 export const resetPassword = authController.resetPassword;

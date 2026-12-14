@@ -12,7 +12,7 @@ export declare class AdminAuthController {
     /**
      * POST /api/admin/logout
      */
-    adminLogout: (_req: Request, res: Response, next: NextFunction) => Promise<void>;
+    adminLogout: (req: Request, res: Response, next: NextFunction) => Promise<void>;
     /**
      * GET /api/admin/me
      */
@@ -37,15 +37,21 @@ export declare class AdminAuthController {
      * Suspend or reactivate any user/agent account
      */
     updateUserStatus: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+    /**
+     * POST /api/admin/users/:id/logout
+     * Admin terminates a user's live logged-in session
+     */
+    terminateUserSession: (req: Request, res: Response, next: NextFunction) => Promise<void>;
     private handleError;
 }
 export declare const adminAuthController: AdminAuthController;
 export declare const adminLogin: (req: Request, res: Response, next: NextFunction) => Promise<void>;
-export declare const adminLogout: (_req: Request, res: Response, next: NextFunction) => Promise<void>;
+export declare const adminLogout: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const getAdminProfile: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const getAllUsers: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const approveAgent: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const rejectAgent: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const updateUserStatus: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+export declare const terminateUserSession: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export default adminAuthController;
 //# sourceMappingURL=adminAuth.controller.d.ts.map

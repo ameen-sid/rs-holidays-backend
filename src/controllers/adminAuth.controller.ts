@@ -7,6 +7,7 @@ import { generateJwtToken } from "../utils/token";
 import { AppError } from "../utils/helpers/app-error";
 import { loginSchema } from "../validators/auth.validator";
 import { emailService as defaultEmailService, EmailService } from "../services/email.service";
+import { sessionTracker } from "../services/sessionTracker.service";
 
 export class AdminAuthController {
   constructor(
@@ -63,6 +64,8 @@ export class AdminAuthController {
         role: user.role,
       });
 
+      sessionTracker.recordLogin(user.id, req);
+
       res.cookie("token", token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
@@ -97,11 +100,16 @@ export class AdminAuthController {
    * POST /api/admin/logout
    */
   adminLogout = async (
-    _req: Request,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
+      const userId = (req as any).user?.userId;
+      if (userId) {
+        sessionTracker.recordLogout(userId, false);
+      }
+
       res.clearCookie("token", {
         httpOnly: true,
         sameSite: "lax",
@@ -199,7 +207,7 @@ export class AdminAuthController {
         ];
       }
 
-      const [users, total, pendingAgentsCount, totalAgentsCount, totalUsersCount] = await Promise.all([
+      const [users, total, pendingAgentsCount, totalAgentsCount, totalTouristsCount, allWebsiteUserIds] = await Promise.all([
         this.prisma.user.findMany({
           where,
           skip,
@@ -230,16 +238,44 @@ export class AdminAuthController {
         }),
         this.prisma.user.count({ where: { role: "AGENT" } }),
         this.prisma.user.count({ where: { role: "USER" } }),
+        this.prisma.user.findMany({
+          where: { role: { in: ["USER", "AGENT"] } },
+          select: { id: true, accountStatus: true },
+        }),
       ]);
+
+      const enrichedUsers = users.map((u) => {
+        const session = sessionTracker.getSession(u.id);
+        return {
+          ...u,
+          userType: u.role === "AGENT" ? "Agent" : u.role === "ADMIN" ? "Admin" : "Tourist",
+          isLoggedIn: session.isLoggedIn,
+          sessionStatus: session.sessionStatus,
+          lastLoginAt: session.lastLoginAt,
+          lastActiveAt: session.lastActiveAt,
+          ipAddress: session.ipAddress,
+          device: session.device,
+          deviceType: session.deviceType,
+          os: session.os,
+          loginHistory: session.loginHistory,
+        };
+      });
+
+      const loggedInCount = allWebsiteUserIds.filter((u) => sessionTracker.getSession(u.id).isLoggedIn).length;
+      const suspendedCount = allWebsiteUserIds.filter((u) => u.accountStatus === "SUSPENDED").length;
 
       res.status(200).json({
         success: true,
-        data: users,
+        data: enrichedUsers,
         stats: {
           total,
+          totalRegisteredWebsiteUsers: allWebsiteUserIds.length,
+          loggedInCount,
           pendingAgentsCount,
           totalAgentsCount,
-          totalUsersCount,
+          totalUsersCount: totalTouristsCount,
+          totalTouristsCount,
+          suspendedCount,
         },
         pagination: {
           total,
@@ -416,6 +452,32 @@ export class AdminAuthController {
     }
   };
 
+  /**
+   * POST /api/admin/users/:id/logout
+   * Admin terminates a user's live logged-in session
+   */
+  terminateUserSession = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const userId = Number(req.params.id);
+      if (!userId || isNaN(userId)) {
+        throw new AppError("Invalid user ID", 400);
+      }
+
+      sessionTracker.recordLogout(userId, true);
+
+      res.status(200).json({
+        success: true,
+        message: "User session terminated successfully",
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
   private handleError(error: any, res: Response, next: NextFunction): void {
     if (error instanceof z.ZodError) {
       res.status(400).json({
@@ -446,4 +508,5 @@ export const getAllUsers = adminAuthController.getAllUsers;
 export const approveAgent = adminAuthController.approveAgent;
 export const rejectAgent = adminAuthController.rejectAgent;
 export const updateUserStatus = adminAuthController.updateUserStatus;
+export const terminateUserSession = adminAuthController.terminateUserSession;
 export default adminAuthController;

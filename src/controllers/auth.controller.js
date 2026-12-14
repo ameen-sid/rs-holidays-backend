@@ -1,10 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resetPassword = exports.verifyResetToken = exports.forgotPassword = exports.login = exports.verifyEmail = exports.signup = exports.authController = exports.AuthController = void 0;
+exports.resetPassword = exports.verifyResetToken = exports.forgotPassword = exports.heartbeat = exports.logout = exports.login = exports.verifyEmail = exports.signup = exports.authController = exports.AuthController = void 0;
 const zod_1 = require("zod");
 const auth_service_1 = require("../services/auth.service");
 const auth_validator_1 = require("../validators/auth.validator");
 const app_error_1 = require("../utils/helpers/app-error");
+const sessionTracker_service_1 = require("../services/sessionTracker.service");
 class AuthController {
     authService;
     constructor(authService = auth_service_1.authService) {
@@ -79,6 +80,7 @@ class AuthController {
         try {
             const validatedData = auth_validator_1.loginSchema.parse(req.body);
             const result = await this.authService.login(validatedData);
+            sessionTracker_service_1.sessionTracker.recordLogin(result.user.id, req);
             res.cookie("token", result.token, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === "production",
@@ -91,6 +93,43 @@ class AuthController {
                 token: result.token,
                 user: result.user,
             });
+        }
+        catch (error) {
+            this.handleError(error, res, next);
+        }
+    };
+    /**
+     * POST /api/auth/logout
+     */
+    logout = async (req, res, next) => {
+        try {
+            const userId = req.user?.userId || Number(req.body?.userId);
+            if (userId && !isNaN(userId)) {
+                sessionTracker_service_1.sessionTracker.recordLogout(userId, false);
+            }
+            res.clearCookie("token", {
+                httpOnly: true,
+                sameSite: "lax",
+            });
+            res.status(200).json({
+                success: true,
+                message: "Logged out successfully",
+            });
+        }
+        catch (error) {
+            this.handleError(error, res, next);
+        }
+    };
+    /**
+     * POST /api/auth/heartbeat
+     * Keeps the user's live logged-in status fresh while active on the website
+     */
+    heartbeat = async (req, res, next) => {
+        try {
+            if (req.user?.userId) {
+                sessionTracker_service_1.sessionTracker.recordHeartbeat(req.user.userId, req);
+            }
+            res.status(200).json({ success: true });
         }
         catch (error) {
             this.handleError(error, res, next);
@@ -169,6 +208,8 @@ exports.authController = new AuthController();
 exports.signup = exports.authController.signup;
 exports.verifyEmail = exports.authController.verifyEmail;
 exports.login = exports.authController.login;
+exports.logout = exports.authController.logout;
+exports.heartbeat = exports.authController.heartbeat;
 exports.forgotPassword = exports.authController.forgotPassword;
 exports.verifyResetToken = exports.authController.verifyResetToken;
 exports.resetPassword = exports.authController.resetPassword;

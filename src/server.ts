@@ -6,6 +6,7 @@ import authRouter from "./routers/auth.router";
 import adminAuthRouter from "./routers/adminAuth.router";
 import packageRouter from "./routers/package.router";
 import bookingRouter from "./routers/booking.router";
+import customerBookingRouter from "./routers/customerBooking.router";
 import blogRouter from "./routers/blog.router";
 import uploadRouter from "./routers/upload.router";
 import { errorHandler } from "./middlewares/error.middleware";
@@ -61,6 +62,10 @@ app.use("/api/v1/packages", packageRouter);
 // Booking CRUD & Filter routes (/api/bookings, /api/bookings/weekend, /api/bookings/last-minute, etc.)
 app.use("/api/bookings", bookingRouter);
 app.use("/api/v1/bookings", bookingRouter);
+
+// Customer Booking Review & CRUD routes (/api/customer-bookings)
+app.use("/api/customer-bookings", customerBookingRouter);
+app.use("/api/v1/customer-bookings", customerBookingRouter);
 
 // Convenient alias for luxury packages
 app.use("/api/luxury-packages", (_req, _res, next) => {

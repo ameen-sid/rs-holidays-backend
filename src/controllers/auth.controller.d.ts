@@ -17,6 +17,15 @@ export declare class AuthController {
      */
     login: (req: Request, res: Response, next: NextFunction) => Promise<void>;
     /**
+     * POST /api/auth/logout
+     */
+    logout: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+    /**
+     * POST /api/auth/heartbeat
+     * Keeps the user's live logged-in status fresh while active on the website
+     */
+    heartbeat: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+    /**
      * POST /api/auth/forgot-password
      */
     forgotPassword: (req: Request, res: Response, next: NextFunction) => Promise<void>;
@@ -34,6 +43,8 @@ export declare const authController: AuthController;
 export declare const signup: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const verifyEmail: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const login: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+export declare const logout: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+export declare const heartbeat: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const forgotPassword: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const verifyResetToken: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 export declare const resetPassword: (req: Request, res: Response, next: NextFunction) => Promise<void>;

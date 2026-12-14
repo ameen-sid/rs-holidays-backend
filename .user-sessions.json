@@ -1,0 +1,23 @@
+{
+  "5": {
+    "userId": 5,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-14T06:58:49.614Z",
+    "lastActiveAt": "2026-12-14T11:30:48.131Z",
+    "lastLogoutAt": null,
+    "ipAddress": "::1",
+    "device": "Chrome on Windows",
+    "deviceType": "Desktop",
+    "os": "Windows",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-14T06:58:49.614Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      }
+    ]
+  }
+}

@@ -3,10 +3,13 @@ import {
   signup,
   verifyEmail,
   login,
+  logout,
+  heartbeat,
   forgotPassword,
   verifyResetToken,
   resetPassword,
 } from "../controllers/auth.controller";
+import { authenticate } from "../middlewares/auth.middleware";
 
 const router = Router();
 
@@ -17,8 +20,10 @@ router.post("/signup", signup);
 router.post("/verify-email", verifyEmail);
 router.get("/verify-email", verifyEmail);
 
-// Login API
+// Login / Logout / Live Session Heartbeat APIs
 router.post("/login", login);
+router.post("/logout", logout);
+router.post("/heartbeat", authenticate, heartbeat);
 
 // Forgot Password API
 router.post("/forgot-password", forgotPassword);
