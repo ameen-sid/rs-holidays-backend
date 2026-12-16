@@ -7,12 +7,21 @@ import adminAuthRouter from "./routers/adminAuth.router";
 import packageRouter from "./routers/package.router";
 import bookingRouter from "./routers/booking.router";
 import customerBookingRouter from "./routers/customerBooking.router";
+import couponRouter from "./routers/coupon.router";
 import blogRouter from "./routers/blog.router";
 import uploadRouter from "./routers/upload.router";
 import { errorHandler } from "./middlewares/error.middleware";
 import { config } from "./configs";
+// import cors from "cors"
 
 const app = express();
+
+// app.use(cors({
+//   "origin": process.env.CORS_ORIGINS,
+//   "methods": "GET,PUT,PATCH,POST,DELETE",
+//   "preflightContinue": false,
+//   "optionsSuccessStatus": 204
+// }))
 
 // Serve uploaded static files
 app.use("/uploads", express.static(path.resolve(process.cwd(), "public", "uploads")));
@@ -66,6 +75,10 @@ app.use("/api/v1/bookings", bookingRouter);
 // Customer Booking Review & CRUD routes (/api/customer-bookings)
 app.use("/api/customer-bookings", customerBookingRouter);
 app.use("/api/v1/customer-bookings", customerBookingRouter);
+
+// Discount Coupon CRUD & Validation routes (/api/coupons)
+app.use("/api/coupons", couponRouter);
+app.use("/api/v1/coupons", couponRouter);
 
 // Convenient alias for luxury packages
 app.use("/api/luxury-packages", (_req, _res, next) => {

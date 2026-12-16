@@ -2,8 +2,61 @@
   "5": {
     "userId": 5,
     "isLoggedIn": true,
-    "lastLoginAt": "2026-12-14T06:58:49.614Z",
-    "lastActiveAt": "2026-12-14T11:30:48.131Z",
+    "lastLoginAt": "2026-12-15T06:04:44.039Z",
+    "lastActiveAt": "2026-12-15T09:14:06.504Z",
+    "lastLogoutAt": "2026-12-15T05:31:27.740Z",
+    "ipAddress": "::1",
+    "device": "Chrome on Windows",
+    "deviceType": "Desktop",
+    "os": "Windows",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-15T06:04:44.039Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
+      {
+        "timestamp": "2026-12-15T05:31:27.740Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Logout"
+      },
+      {
+        "timestamp": "2026-12-14T11:36:45.249Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
+      {
+        "timestamp": "2026-12-14T11:33:15.702Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Logout"
+      },
+      {
+        "timestamp": "2026-12-14T06:58:49.614Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      }
+    ]
+  },
+  "6": {
+    "userId": 6,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-15T06:05:59.692Z",
+    "lastActiveAt": "2026-12-15T06:05:59.692Z",
     "lastLogoutAt": null,
     "ipAddress": "::1",
     "device": "Chrome on Windows",
@@ -11,7 +64,7 @@
     "os": "Windows",
     "loginHistory": [
       {
-        "timestamp": "2026-12-14T06:58:49.614Z",
+        "timestamp": "2026-12-15T06:05:59.692Z",
         "ipAddress": "::1",
         "device": "Chrome on Windows",
         "deviceType": "Desktop",

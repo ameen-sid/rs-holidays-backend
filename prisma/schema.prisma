@@ -70,6 +70,7 @@ model AllPackages {
 
     bookings           Booking[]
     customerBookings   CustomerBooking[]
+    couponPackages     CouponPackage[]
 }
 
 model Booking {
@@ -178,3 +179,46 @@ model Blogs {
     @@index([status, publishedAt])
     @@map("Blogs")
 }
+
+
+model DiscountCoupon {
+    id                  Int       @id @default(autoincrement())
+    couponCode          String    @unique @db.NVarChar(200)
+    title               String    @unique @db.NVarChar(250)
+    description         String    @db.NVarChar(MAX)
+
+    discountType        String    @default("PERCENTAGE") @db.NVarChar(20)
+    discountAmount      Int       @default(0)
+    minBookingAmount    Int       @default(0)
+    maxBookingAmount    Int       @default(0)
+
+    validFrom           DateTime  @db.DateTime
+    validUntil          DateTime  @db.DateTime
+
+    redemptionLimit     Int       @default(0)
+    usageLimit          Int       @default(0)
+
+    isApplicableToAll   Boolean   @default(true)
+    isActive            Boolean   @default(true)
+
+    applicablePackages  CouponPackage[]
+
+    createdAt           DateTime  @default(now())
+    updatedAt           DateTime  @updatedAt
+}
+
+model CouponPackage {
+    id          Int            @id @default(autoincrement())
+    couponId    Int
+    packageId   Int
+
+    coupon      DiscountCoupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+    package     AllPackages    @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+    createdAt   DateTime       @default(now())
+
+    @@unique([couponId, packageId])
+    @@index([packageId])
+    @@index([couponId])
+}
+

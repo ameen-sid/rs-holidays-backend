@@ -10,6 +10,7 @@ import {
   customerBookingPricingSchema,
 } from "../validators/customerBooking.validator";
 import { CustomerBookingStatus } from "../utils/types/customer-booking.types";
+import { discountService } from "./coupon.service";
 
 const customerBookingInclude = {
   user: {
@@ -264,7 +265,21 @@ export class CustomerBookingService {
     // Authoritative server-side pricing calculation
     const unitPrice = Number(departure.tripPrice ?? pkg.prices ?? 0);
     const subtotal = Math.max(0, unitPrice * data.totalTravelers);
-    const discountAmount = 0;
+    let discountAmount = 0;
+    let appliedCouponId: number | null = null;
+    let normalizedCouponCode: string | null = null;
+
+    if (data.couponCode && data.couponCode.trim().length > 0) {
+      const couponResult = await discountService.validateCoupon({
+        couponCode: data.couponCode.trim().toUpperCase(),
+        bookingAmount: subtotal,
+        packageId: pkg.id,
+      });
+      discountAmount = couponResult.discountAmount;
+      appliedCouponId = couponResult.coupon.id;
+      normalizedCouponCode = couponResult.coupon.couponCode;
+    }
+
     const taxAmount = 0;
     const totalAmount = Math.max(0, subtotal - discountAmount + taxAmount);
 
@@ -291,6 +306,15 @@ export class CustomerBookingService {
         },
       });
 
+      if (appliedCouponId !== null) {
+        await tx.discountCoupon.update({
+          where: { id: appliedCouponId },
+          data: {
+            usageLimit: { increment: 1 },
+          },
+        });
+      }
+
       return tx.customerBooking.create({
         data: {
           bookingReference,
@@ -306,7 +330,7 @@ export class CustomerBookingService {
           status: CustomerBookingStatus.Pending,
           paymentStatus: "UNPAID",
           specialRequest: data.specialRequest ?? null,
-          couponCode: data.couponCode ?? null,
+          couponCode: normalizedCouponCode,
           passengers: {
             create: data.passengers.map((p) => ({
               firstName: p.firstName,

@@ -11,7 +11,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaClient = defaultPrisma,
     private readonly emailService: EmailService = defaultEmailService
-  ) {}
+  ) { }
 
   /**
    * Signup API
@@ -260,7 +260,6 @@ export class AuthService {
     return {
       success: true,
       message: "A password reset link has been sent to your email address.",
-      ...(process.env.NODE_ENV !== "production" ? { debugToken: rawToken } : {}),
     };
   }
 
