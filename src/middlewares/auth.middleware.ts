@@ -1,42 +1,73 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyJwtToken, JwtPayload } from "../utils/token";
 import { AppError } from "../utils/helpers/app-error";
+import { sessionTracker } from "../services/sessionTracker.service";
+import { prisma } from "../database/prisma";
 
 // Extend Express Request interface to include authenticated user
 declare global {
   namespace Express {
     interface Request {
-      user?: JwtPayload;
+      user?: JwtPayload & { iat?: number; exp?: number };
     }
   }
 }
 
 /**
- * Middleware to verify JWT authentication token
- * Looks for Bearer token in Authorization header or in cookies
+ * Extract bearer token from Authorization header or HttpOnly cookie.
  */
-export function authenticate(
+export function extractTokenFromRequest(req: Request): string | undefined {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) return token;
+  }
+  if (req.cookies && typeof req.cookies.token === "string" && req.cookies.token.trim()) {
+    return req.cookies.token.trim();
+  }
+  return undefined;
+}
+
+/**
+ * Middleware to verify JWT authentication token, check session revocation,
+ * and verify the account is still ACTIVE.
+ */
+export async function authenticate(
   req: Request,
   _res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
   try {
-    let token: string | undefined;
-
-    // Check Authorization header: Bearer <token>
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.split(" ")[1];
-    } else if (req.cookies && req.cookies.token) {
-      token = req.cookies.token;
-    }
+    const token = extractTokenFromRequest(req);
 
     if (!token) {
       throw new AppError("Authentication required. Please log in.", 401);
     }
 
-    const payload = verifyJwtToken(token);
-    req.user = payload;
+    const payload = verifyJwtToken(token) as JwtPayload & { iat?: number; exp?: number };
+
+    if (sessionTracker.isTokenRevoked(payload.userId, payload.iat)) {
+      throw new AppError("Session has been logged out or terminated. Please log in again.", 401);
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: { id: true, email: true, role: true, accountStatus: true },
+    });
+
+    if (!user) {
+      throw new AppError("Account no longer exists. Please log in again.", 401);
+    }
+
+    if (user.accountStatus !== "ACTIVE") {
+      throw new AppError("Your account is not active. Please contact support.", 403);
+    }
+
+    req.user = {
+      ...payload,
+      email: user.email,
+      role: user.role,
+    };
     next();
   } catch (error: any) {
     if (error.name === "TokenExpiredError") {
@@ -50,32 +81,43 @@ export function authenticate(
 }
 
 /**
- * Middleware to restrict access to ADMIN or AGENT roles
+ * Middleware factory to restrict access to specific roles.
  */
-export function requireAdmin(
-  req: Request,
-  _res: Response,
-  next: NextFunction
-): void {
-  authenticate(req, _res, (err?: any) => {
-    if (err) return next(err);
+export function requireRoles(...allowedRoles: string[]) {
+  const normalized = new Set(allowedRoles.map((r) => r.toUpperCase()));
+  return (req: Request, res: Response, next: NextFunction): void => {
+    void authenticate(req, res, (err?: any) => {
+      if (err) return next(err);
 
-    const user = req.user;
-    if (!user) {
-      return next(new AppError("Authentication required.", 401));
-    }
+      const user = req.user;
+      if (!user) {
+        return next(new AppError("Authentication required.", 401));
+      }
 
-    const userRole = (user.role || "").toUpperCase();
-    if (userRole !== "ADMIN" && userRole !== "AGENT") {
-      return next(
-        new AppError(
-          "Forbidden: You do not have permissions to access this admin resource.",
-          403
-        )
-      );
-    }
+      const userRole = (user.role || "").toUpperCase();
+      if (!normalized.has(userRole)) {
+        return next(
+          new AppError(
+            "Forbidden: You do not have permission to access this resource.",
+            403
+          )
+        );
+      }
 
-    next();
-  });
+      next();
+    });
+  };
 }
+
+/**
+ * Strictly restricts access to ADMIN role only.
+ * Agents and regular users are rejected with 403.
+ */
+export const requireAdmin = requireRoles("ADMIN");
+
+/**
+ * Restricts access to ADMIN or AGENT roles (e.g., agent enquiry follow-up workflows).
+ */
+export const requireAdminOrAgent = requireRoles("ADMIN", "AGENT");
+
 

@@ -39,7 +39,7 @@ export class BookingService {
         vehicleNumber: data.vehicleNumber,
         vehicleName: data.vehicleName,
         totalSeats: data.totalSeats,
-        bookedSeats: data.bookedSeats,
+        bookedSeats: 0, // Always derived from actual CustomerBooking records
         isWeekendTrip: data.isWeekendTrip,
         isLastMinute: data.isLastMinute,
         status: data.status,
@@ -171,24 +171,72 @@ export class BookingService {
       }
     }
 
+    // Derive actual booked seats from non-cancelled customer bookings (never trust manual edits)
+    const activeBookingAgg = await this.prisma.customerBooking.aggregate({
+      where: {
+        departureId: id,
+        status: { not: "CANCELLED" },
+      },
+      _sum: { totalTravelers: true },
+    });
+    const derivedBooked = activeBookingAgg._sum.totalTravelers ?? existing.bookedSeats;
     const total = data.totalSeats !== undefined ? data.totalSeats : existing.totalSeats;
-    const booked = data.bookedSeats !== undefined ? data.bookedSeats : existing.bookedSeats;
 
-    if (booked > total) {
-      throw new AppError("Booked seats cannot exceed total seats", 400);
+    if (derivedBooked > total && data.status !== "CANCELLED") {
+      throw new AppError(
+        `Total seats (${total}) cannot be less than already booked seats (${derivedBooked}).`,
+        400
+      );
     }
 
     const updateData: Prisma.BookingUpdateInput = {};
     for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) {
+      if (value !== undefined && key !== "bookedSeats") {
         (updateData as Record<string, unknown>)[key] = value;
       }
     }
 
-    // Auto-update status to FULL if booked reaches total
-    if (booked >= total && !data.status) {
-      updateData.status = "FULL";
+    const isCancellingDeparture =
+      data.status === "CANCELLED" && existing.status !== "CANCELLED";
+
+    if (isCancellingDeparture) {
+      const updated = await this.prisma.$transaction(async (tx) => {
+        await tx.customerBooking.updateMany({
+          where: {
+            departureId: id,
+            status: { in: ["PENDING", "CONFIRMED"] },
+          },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: new Date(),
+            cancellationReason: "Scheduled departure cancelled by administrator",
+          },
+        });
+
+        return tx.booking.update({
+          where: { id },
+          data: {
+            ...updateData,
+            status: "CANCELLED",
+            bookedSeats: 0,
+          },
+          include: { package: true },
+        });
+      });
+
+      return {
+        ...updated,
+        availableSeats: 0,
+      };
     }
+
+    // Auto-update status to FULL if booked reaches total
+    if (derivedBooked >= total && !data.status) {
+      updateData.status = "FULL";
+    } else if (derivedBooked < total && existing.status === "FULL" && !data.status) {
+      updateData.status = "OPEN";
+    }
+    updateData.bookedSeats = derivedBooked;
 
     const updated = await this.prisma.booking.update({
       where: { id },
@@ -201,6 +249,81 @@ export class BookingService {
     return {
       ...updated,
       availableSeats: Math.max(0, updated.totalSeats - updated.bookedSeats),
+    };
+  }
+
+  /**
+   * Get Departure Passenger Manifest & Linked Customer Bookings
+   */
+  async getDepartureManifest(id: number) {
+    const departure = await this.prisma.booking.findUnique({
+      where: { id },
+      include: {
+        package: {
+          select: {
+            id: true,
+            packageName: true,
+            state: true,
+            fromPlace: true,
+            toPlace: true,
+            prices: true,
+          },
+        },
+        customerBookings: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: {
+              select: { id: true, name: true, email: true, mobile: true },
+            },
+            passengers: {
+              orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
+            },
+          },
+        },
+      },
+    });
+
+    if (!departure) {
+      throw new AppError("Scheduled departure not found.", 404);
+    }
+
+    const activeBookings = departure.customerBookings.filter(
+      (cb) => cb.status !== "CANCELLED"
+    );
+    const derivedBookedSeats = activeBookings.reduce(
+      (sum, cb) => sum + (cb.totalTravelers || 0),
+      0
+    );
+
+    const passengers = departure.customerBookings.flatMap((cb) =>
+      cb.passengers.map((p) => ({
+        ...p,
+        bookingId: cb.id,
+        bookingReference: cb.bookingReference,
+        bookingStatus: cb.status,
+        paymentStatus: cb.paymentStatus,
+        customerName: cb.user?.name || "",
+        customerEmail: cb.user?.email || "",
+      }))
+    );
+
+    return {
+      departure: {
+        ...departure,
+        bookedSeats: derivedBookedSeats,
+        availableSeats: Math.max(0, departure.totalSeats - derivedBookedSeats),
+      },
+      customerBookings: departure.customerBookings,
+      passengers,
+      summary: {
+        totalBookings: departure.customerBookings.length,
+        activeBookings: activeBookings.length,
+        cancelledBookings: departure.customerBookings.length - activeBookings.length,
+        totalSeats: departure.totalSeats,
+        bookedSeats: derivedBookedSeats,
+        availableSeats: Math.max(0, departure.totalSeats - derivedBookedSeats),
+        totalPassengers: passengers.length,
+      },
     };
   }
 

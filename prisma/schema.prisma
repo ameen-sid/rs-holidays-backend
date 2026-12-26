@@ -24,6 +24,9 @@ model User {
     updatedAt          DateTime            @updatedAt
     verificationTokens VerificationToken[]
     customerBookings   CustomerBooking[]
+    wishlistItems      WishlistItem[]
+    submittedEnquiries Enquiry[]           @relation("SubmittedEnquiries")
+    assignedEnquiries  Enquiry[]           @relation("AssignedEnquiries")
 }
 
 model VerificationToken {
@@ -64,6 +67,7 @@ model AllPackages {
     isRomantic         Boolean     @default(false)
     isHeritage         Boolean     @default(false)
     video              String?     @db.NVarChar(500)
+    images             String?     @db.NVarChar(MAX)
     isActive           Boolean     @default(true)
     createdAt          DateTime    @default(now())
     updatedAt          DateTime    @updatedAt
@@ -71,6 +75,8 @@ model AllPackages {
     bookings           Booking[]
     customerBookings   CustomerBooking[]
     couponPackages     CouponPackage[]
+    wishlistItems      WishlistItem[]
+    enquiries          Enquiry[]
 }
 
 model Booking {
@@ -221,4 +227,80 @@ model CouponPackage {
     @@index([packageId])
     @@index([couponId])
 }
+
+model Enquiry {
+    id              Int              @id @default(autoincrement())
+    enquiryCode     String           @unique @db.NVarChar(50)
+    enquiryType     String           @default("USER_QUERY") @db.NVarChar(50) // USER_QUERY | AGENT_QUERY | SUPPORT | PACKAGE_ENQUIRY | CALLBACK
+    customerName    String           @db.NVarChar(150)
+    email           String           @db.NVarChar(255)
+    phone           String           @db.NVarChar(30)
+    subject         String?          @db.NVarChar(255)
+    message         String           @db.NVarChar(MAX)
+    destination     String?          @db.NVarChar(150)
+    travelDate      String?          @db.NVarChar(50)
+    travelers       Int?             @db.Int
+    budget          String?          @db.NVarChar(100)
+    packageId       Int?
+    package         AllPackages?     @relation(fields: [packageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+    userId          Int?
+    user            User?            @relation("SubmittedEnquiries", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+    assignedAgentId Int?
+    assignedAgent   User?            @relation("AssignedEnquiries", fields: [assignedAgentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+    status          String           @default("NEW") @db.NVarChar(50) // NEW | ASSIGNED | IN_PROGRESS | FOLLOW_UP | RESOLVED | CLOSED
+    priority        String           @default("MEDIUM") @db.NVarChar(30) // LOW | MEDIUM | HIGH | URGENT
+    followUpDate    DateTime?
+    internalNotes   String?          @db.NVarChar(MAX)
+    resolutionNotes String?          @db.NVarChar(MAX)
+    resolvedAt      DateTime?
+    createdAt       DateTime         @default(now())
+    updatedAt       DateTime         @updatedAt
+
+    history         EnquiryHistory[]
+
+    @@index([status])
+    @@index([enquiryType])
+    @@index([assignedAgentId])
+    @@index([userId])
+    @@index([packageId])
+    @@index([createdAt])
+}
+
+model EnquiryHistory {
+    id           Int      @id @default(autoincrement())
+    enquiryId    Int
+    enquiry      Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+    actorId      Int?
+    actorName    String?  @db.NVarChar(150)
+    action       String   @db.NVarChar(50) // CREATED | ASSIGNED | STATUS_CHANGED | NOTE_ADDED | RESOLVED
+    fromStatus   String?  @db.NVarChar(50)
+    toStatus     String?  @db.NVarChar(50)
+    assignedToId Int?
+    note         String?  @db.NVarChar(1000)
+    createdAt    DateTime @default(now())
+
+    @@index([enquiryId])
+}
+
+model WishlistItem {
+    id        Int         @id @default(autoincrement())
+    userId    Int
+    user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+    packageId Int
+    package   AllPackages @relation(fields: [packageId], references: [id], onDelete: Cascade)
+    createdAt DateTime    @default(now())
+
+    @@unique([userId, packageId])
+    @@index([userId])
+    @@index([packageId])
+}
+
+model NewsletterSubscriber {
+    id        Int      @id @default(autoincrement())
+    email     String   @unique @db.NVarChar(255)
+    isActive  Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
 

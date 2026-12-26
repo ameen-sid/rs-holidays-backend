@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../utils/helpers/app-error";
+import logger from "../utils/logger";
 
 // Prisma error codes that indicate client/validation issues (safe to surface)
 const PRISMA_CLIENT_CODES = new Set([
@@ -58,6 +59,15 @@ export const errorHandler = (
     return;
   }
 
+  // 1b. Multer upload errors
+  if (err?.name === "MulterError" || err?.message?.includes("Only JPEG, PNG")) {
+    res.status(400).json({
+      success: false,
+      message: err.message || "Invalid file upload.",
+    });
+    return;
+  }
+
   // 2. Prisma errors — map to safe messages
   if (err?.name === "PrismaClientKnownRequestError" || err?.code?.startsWith?.("P")) {
     const mapped = mapPrismaError(err);
@@ -66,7 +76,7 @@ export const errorHandler = (
       return;
     }
     // Connection / config errors
-    console.error("Database connection error:", err.code, err.message);
+    logger.error("Database connection error", { code: err.code });
     res.status(503).json({
       success: false,
       message: "Service temporarily unavailable. Please try again later.",
@@ -81,7 +91,7 @@ export const errorHandler = (
     err?.message?.includes("DATABASE_URL") ||
     err?.message?.includes("datasource")
   ) {
-    console.error("Database configuration error:", err.message);
+    logger.error("Database configuration error", { name: err.name });
     res.status(503).json({
       success: false,
       message: "Service temporarily unavailable. Please try again later.",
@@ -90,7 +100,7 @@ export const errorHandler = (
   }
 
   // 4. Fallback — log full error server-side, send generic message to client
-  console.error("Unhandled error:", err);
+  logger.error("Unhandled error", { name: err?.name, message: err?.message });
   res.status(500).json({
     success: false,
     message: "An unexpected error occurred. Please try again.",

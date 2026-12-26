@@ -7,6 +7,7 @@ import {
   getDevinePackages,
   getRomanticPackages,
   getHeritagePackages,
+  getLastMinutePackages,
   getPackageById,
   updatePackage,
   deletePackage,
@@ -24,6 +25,7 @@ router.get("/domestic", getDomesticPackages);
 router.get("/devine", getDevinePackages);
 router.get("/romantic", getRomanticPackages);
 router.get("/heritage", getHeritagePackages);
+router.get("/last-minute", getLastMinutePackages);
 
 router.get("/:id", getPackageById);
 

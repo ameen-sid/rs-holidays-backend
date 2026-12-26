@@ -244,6 +244,9 @@ export class CustomerBookingService {
     if (!pkg) {
       throw new AppError("Selected package not found.", 404);
     }
+    if (!pkg.isActive) {
+      throw new AppError("This package is currently inactive and cannot be booked.", 400);
+    }
     if (!departure) {
       throw new AppError("Selected scheduled departure not found.", 404);
     }
@@ -252,6 +255,9 @@ export class CustomerBookingService {
     }
     if (departure.status === "CANCELLED" || departure.status === "COMPLETED") {
       throw new AppError(`Cannot book a departure with status ${departure.status}.`, 400);
+    }
+    if (new Date(departure.departureTime).getTime() < Date.now()) {
+      throw new AppError("Cannot book a scheduled departure that has already departed.", 400);
     }
 
     const availableSeats = Math.max(0, departure.totalSeats - departure.bookedSeats);
@@ -294,25 +300,36 @@ export class CustomerBookingService {
     const bookingReference = generateBookingReference();
 
     const created = await this.prisma.$transaction(async (tx) => {
-      const nextBookedSeats = departure.bookedSeats + data.totalTravelers;
-      const nextDepartureStatus =
-        nextBookedSeats >= departure.totalSeats ? "FULL" : departure.status;
+      // Atomic conditional seat reservation — prevents overbooking under concurrent requests
+      const updatedRows = await tx.$executeRaw`
+        UPDATE Bookings
+        SET bookedSeats = bookedSeats + ${data.totalTravelers},
+            status = CASE WHEN bookedSeats + ${data.totalTravelers} >= totalSeats THEN 'FULL' ELSE status END,
+            updatedAt = GETDATE()
+        WHERE id = ${departure.id}
+          AND status NOT IN ('CANCELLED', 'COMPLETED', 'FULL')
+          AND (totalSeats - bookedSeats) >= ${data.totalTravelers}
+      `;
 
-      await tx.booking.update({
-        where: { id: departure.id },
-        data: {
-          bookedSeats: nextBookedSeats,
-          status: nextDepartureStatus,
-        },
-      });
+      if (updatedRows === 0) {
+        throw new AppError(
+          "Not enough seats remaining on this departure. Please choose another departure or fewer travelers.",
+          409
+        );
+      }
 
       if (appliedCouponId !== null) {
-        await tx.discountCoupon.update({
-          where: { id: appliedCouponId },
-          data: {
-            usageLimit: { increment: 1 },
-          },
-        });
+        const couponUpdated = await tx.$executeRaw`
+          UPDATE DiscountCoupon
+          SET usageLimit = usageLimit + 1,
+              updatedAt = GETDATE()
+          WHERE id = ${appliedCouponId}
+            AND isActive = 1
+            AND (redemptionLimit = 0 OR usageLimit < redemptionLimit)
+        `;
+        if (couponUpdated === 0) {
+          throw new AppError("This coupon has reached its redemption limit or is no longer active.", 409);
+        }
       }
 
       return tx.customerBooking.create({
@@ -616,6 +633,58 @@ export class CustomerBookingService {
     });
 
     return updated;
+  }
+
+  /**
+   * Customer self-service: Get a single booking owned by the authenticated user.
+   */
+  async getMyCustomerBookingById(id: number, userId: number) {
+    const booking = await this.prisma.customerBooking.findUnique({
+      where: { id },
+      include: customerBookingInclude,
+    });
+
+    if (!booking) {
+      throw new AppError("Booking not found.", 404);
+    }
+
+    if (booking.userId !== userId) {
+      throw new AppError("Forbidden: You do not have permission to view this booking.", 403);
+    }
+
+    return booking;
+  }
+
+  /**
+   * Customer self-service: Cancel own booking (only if PENDING or CONFIRMED)
+   * and atomically restore departure seats.
+   */
+  async cancelMyCustomerBooking(id: number, userId: number, reason?: string) {
+    const existing = await this.prisma.customerBooking.findUnique({
+      where: { id },
+      include: { departure: true },
+    });
+
+    if (!existing) {
+      throw new AppError("Booking not found.", 404);
+    }
+
+    if (existing.userId !== userId) {
+      throw new AppError("Forbidden: You can only cancel your own bookings.", 403);
+    }
+
+    if (existing.status === CustomerBookingStatus.Cancelled) {
+      throw new AppError("This booking is already cancelled.", 400);
+    }
+
+    if (existing.status === CustomerBookingStatus.Completed) {
+      throw new AppError("Completed bookings cannot be cancelled.", 400);
+    }
+
+    return this.updateCustomerBooking(id, {
+      status: CustomerBookingStatus.Cancelled,
+      cancellationReason: reason?.trim() || "Cancelled by customer",
+    });
   }
 
   /**

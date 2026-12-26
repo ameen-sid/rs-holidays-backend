@@ -31,9 +31,10 @@ export const createPackageSchema = z
     isDevine: z.coerce.boolean().optional().default(false),
     isRomantic: z.coerce.boolean().optional().default(false),
     isHeritage: z.coerce.boolean().optional().default(false),
-    // Video (support video and packageVideo)
+    // Video & Images (support video/packageVideo and images array or JSON string)
     video: z.string().trim().max(500).optional().nullable(),
     packageVideo: z.string().trim().max(500).optional().nullable(),
+    images: z.union([z.array(z.string().trim()), z.string()]).optional().nullable(),
     isActive: z.coerce.boolean().optional().default(true),
   })
   .transform((data) => {
@@ -42,6 +43,11 @@ export const createPackageSchema = z
     const finalImportantDetails = data.importantDetails || data.ImportantDetails || "";
     const finalIsLuxury = data.isLuxury !== undefined ? data.isLuxury : (data.isluxury !== undefined ? data.isluxury : false);
     const finalVideo = data.video || data.packageVideo || null;
+    const finalImages = Array.isArray(data.images)
+      ? JSON.stringify(data.images.filter(Boolean))
+      : typeof data.images === "string" && data.images.trim()
+        ? data.images.trim()
+        : null;
 
     if (!finalItenaries) {
       throw new Error("Itinerary details are required");
@@ -73,6 +79,7 @@ export const createPackageSchema = z
       isRomantic: data.isRomantic,
       isHeritage: data.isHeritage,
       video: finalVideo,
+      images: finalImages,
       isActive: data.isActive,
     };
   });
@@ -106,6 +113,7 @@ export const updatePackageSchema = z
     isHeritage: z.coerce.boolean().optional(),
     video: z.string().trim().max(500).optional().nullable(),
     packageVideo: z.string().trim().max(500).optional().nullable(),
+    images: z.union([z.array(z.string().trim()), z.string()]).optional().nullable(),
     isActive: z.coerce.boolean().optional(),
   })
   .transform((data) => {
@@ -130,6 +138,9 @@ export const updatePackageSchema = z
     if (data.packageVideo !== undefined && data.video === undefined) {
       res.video = data.packageVideo;
       delete res.packageVideo;
+    }
+    if (Array.isArray(data.images)) {
+      res.images = JSON.stringify(data.images.filter(Boolean));
     }
 
     return res;
@@ -175,6 +186,12 @@ export const packageQuerySchema = z.object({
       if (val === "false" || val === false) return false;
       return undefined;
     }, z.boolean().optional()),
+  isLastMinute: z
+    .preprocess((val) => {
+      if (val === "true" || val === true) return true;
+      if (val === "false" || val === false) return false;
+      return undefined;
+    }, z.boolean().optional()),
   isActive: z
     .preprocess((val) => {
       if (val === "true" || val === true) return true;
@@ -196,6 +213,7 @@ export interface PackageQuery {
   isDevine?: boolean | undefined;
   isRomantic?: boolean | undefined;
   isHeritage?: boolean | undefined;
+  isLastMinute?: boolean | undefined;
   isActive?: boolean | undefined;
   page?: number | undefined;
   limit?: number | undefined;

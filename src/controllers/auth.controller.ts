@@ -10,6 +10,18 @@ import {
 } from "../validators/auth.validator";
 import { AppError } from "../utils/helpers/app-error";
 import { sessionTracker } from "../services/sessionTracker.service";
+import { extractTokenFromRequest } from "../middlewares/auth.middleware";
+import { verifyJwtToken } from "../utils/token";
+import { prisma } from "../database/prisma";
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(150).optional(),
+  mobile: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{7,15}$/, "Please enter a valid mobile number")
+    .optional(),
+});
 
 export class AuthController {
   constructor(private readonly authService: AuthService = defaultAuthService) {}
@@ -122,6 +134,7 @@ export class AuthController {
 
   /**
    * POST /api/auth/logout
+   * Revokes only the authenticated caller's session (never trusts arbitrary body userId).
    */
   logout = async (
     req: Request,
@@ -129,19 +142,131 @@ export class AuthController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const userId = req.user?.userId || Number(req.body?.userId);
+      let userId = req.user?.userId;
+      if (!userId) {
+        const token = extractTokenFromRequest(req);
+        if (token) {
+          try {
+            const payload = verifyJwtToken(token);
+            userId = payload.userId;
+          } catch {
+            // Invalid/expired token — still clear cookie safely
+          }
+        }
+      }
       if (userId && !isNaN(userId)) {
         sessionTracker.recordLogout(userId, false);
       }
 
       res.clearCookie("token", {
         httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
       });
 
       res.status(200).json({
         success: true,
         message: "Logged out successfully",
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET /api/auth/me
+   * Returns the authenticated user's profile.
+   */
+  getMe = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        throw new AppError("Authentication required.", 401);
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          mobile: true,
+          role: true,
+          isEmailVerified: true,
+          accountStatus: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      if (!user) {
+        throw new AppError("User not found.", 404);
+      }
+
+      res.status(200).json({
+        success: true,
+        user,
+        data: user,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * PUT /api/auth/me
+   * Updates the authenticated user's own profile (name, mobile).
+   */
+  updateMe = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        throw new AppError("Authentication required.", 401);
+      }
+
+      const parsed = updateProfileSchema.parse(req.body);
+      const updateData: { name?: string; mobile?: string } = {};
+      if (parsed.name !== undefined) updateData.name = parsed.name;
+      if (parsed.mobile !== undefined) {
+        const existingMobile = await prisma.user.findFirst({
+          where: { mobile: parsed.mobile, NOT: { id: userId } },
+          select: { id: true },
+        });
+        if (existingMobile) {
+          throw new AppError("This mobile number is already registered to another account.", 409);
+        }
+        updateData.mobile = parsed.mobile;
+      }
+
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: updateData,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          mobile: true,
+          role: true,
+          isEmailVerified: true,
+          accountStatus: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Profile updated successfully",
+        user: updated,
+        data: updated,
       });
     } catch (error) {
       this.handleError(error, res, next);
@@ -182,7 +307,6 @@ export class AuthController {
       res.status(200).json({
         success: true,
         message: result.message,
-        ...("debugToken" in result ? { debugToken: result.debugToken } : {}),
       });
     } catch (error) {
       this.handleError(error, res, next);
@@ -258,6 +382,8 @@ export const signup = authController.signup;
 export const verifyEmail = authController.verifyEmail;
 export const login = authController.login;
 export const logout = authController.logout;
+export const getMe = authController.getMe;
+export const updateMe = authController.updateMe;
 export const heartbeat = authController.heartbeat;
 export const forgotPassword = authController.forgotPassword;
 export const verifyResetToken = authController.verifyResetToken;

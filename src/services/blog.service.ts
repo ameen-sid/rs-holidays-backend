@@ -2,6 +2,7 @@ import { PrismaClient, Prisma } from "@prisma/client";
 import { prisma as defaultPrisma } from "../database/prisma";
 import { AppError } from "../utils/helpers/app-error";
 import { CreateBlogInput, UpdateBlogInput, BlogQuery } from "../validators/blog.validator";
+import { sanitizeHtml } from "../utils/sanitize";
 
 export class BlogService {
   constructor(private readonly prisma: PrismaClient = defaultPrisma) {}
@@ -24,7 +25,7 @@ export class BlogService {
       data: {
         title: data.title,
         slug: finalSlug,
-        description: data.description,
+        description: sanitizeHtml(data.description),
         image: data.image ?? null,
         images: data.images ?? null,
         category: data.category,
@@ -148,7 +149,10 @@ export class BlogService {
     const updateData: Prisma.BlogsUpdateInput = {};
     for (const [key, value] of Object.entries(data)) {
       if (value !== undefined) {
-        (updateData as Record<string, unknown>)[key] = value;
+        (updateData as Record<string, unknown>)[key] =
+          key === "description" && typeof value === "string"
+            ? sanitizeHtml(value)
+            : value;
       }
     }
 

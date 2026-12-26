@@ -38,6 +38,7 @@ export class PackageService {
         isRomantic: data.isRomantic,
         isHeritage: data.isHeritage,
         video: data.video,
+        images: data.images ?? null,
         isActive: data.isActive,
       },
     });
@@ -95,6 +96,12 @@ export class PackageService {
       where.isHeritage = Boolean(query.isHeritage);
     }
 
+    if (query?.isLastMinute !== undefined) {
+      where.bookings = query.isLastMinute
+        ? { some: { isLastMinute: true } }
+        : { none: { isLastMinute: true } };
+    }
+
     if (query?.search && query.search.trim().length > 0) {
       const search = query.search.trim();
       where.OR = [
@@ -106,7 +113,7 @@ export class PackageService {
       ];
     }
 
-    const [packages, total] = await Promise.all([
+    const [rawPackages, total] = await Promise.all([
       this.prisma.allPackages.findMany({
         where,
         skip,
@@ -116,10 +123,24 @@ export class PackageService {
           _count: {
             select: { bookings: true },
           },
+          bookings: {
+            where: { isLastMinute: true },
+            select: {
+              id: true,
+              isLastMinute: true,
+              departureTime: true,
+              tripPrice: true,
+            },
+          },
         },
       }),
       this.prisma.allPackages.count({ where }),
     ]);
+
+    const packages = rawPackages.map((pkg) => ({
+      ...pkg,
+      isLastMinute: pkg.bookings.length > 0,
+    }));
 
     return {
       packages,
@@ -217,6 +238,10 @@ export class PackageService {
 
   async getHeritagePackages(query?: PackageQuery) {
     return this.getAllPackages({ ...query, isHeritage: true });
+  }
+
+  async getLastMinutePackages(query?: PackageQuery) {
+    return this.getAllPackages({ ...query, isLastMinute: true });
   }
 }
 

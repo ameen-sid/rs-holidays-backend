@@ -133,6 +133,70 @@ export class CustomerBookingController {
   };
 
   /**
+   * GET /api/customer-bookings/my/:id
+   * Authenticated customer gets one of their own bookings (strict ownership check)
+   */
+  getMyCustomerBookingById = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError("Authentication required.", 401);
+      }
+      const { id } = customerBookingIdParamSchema.parse(req.params);
+      const booking = await this.customerBookingService.getMyCustomerBookingById(
+        id,
+        req.user.userId
+      );
+
+      res.status(200).json({
+        success: true,
+        data: booking,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * PATCH /api/customer-bookings/my/:id/cancel
+   * Authenticated customer cancels their own booking and restores departure seats
+   */
+  cancelMyCustomerBooking = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.userId) {
+        throw new AppError("Authentication required.", 401);
+      }
+      const { id } = customerBookingIdParamSchema.parse(req.params);
+      const reason =
+        typeof req.body?.cancellationReason === "string"
+          ? req.body.cancellationReason
+          : typeof req.body?.reason === "string"
+            ? req.body.reason
+            : undefined;
+      const updated = await this.customerBookingService.cancelMyCustomerBooking(
+        id,
+        req.user.userId,
+        reason
+      );
+
+      res.status(200).json({
+        success: true,
+        message: "Booking cancelled successfully and seats have been released.",
+        data: updated,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
    * POST /api/customer-bookings
    */
   createCustomerBooking = async (
@@ -292,6 +356,8 @@ export const getAvailableDepartures = customerBookingController.getAvailableDepa
 export const assignDeparture = customerBookingController.assignDeparture;
 export const createMyCustomerBooking = customerBookingController.createMyCustomerBooking;
 export const getMyCustomerBookings = customerBookingController.getMyCustomerBookings;
+export const getMyCustomerBookingById = customerBookingController.getMyCustomerBookingById;
+export const cancelMyCustomerBooking = customerBookingController.cancelMyCustomerBooking;
 export const createCustomerBooking = customerBookingController.createCustomerBooking;
 export const getAllCustomerBookings = customerBookingController.getAllCustomerBookings;
 export const getCustomerBookingById = customerBookingController.getCustomerBookingById;

@@ -8,6 +8,8 @@ import { AppError } from "../utils/helpers/app-error";
 import { loginSchema } from "../validators/auth.validator";
 import { emailService as defaultEmailService, EmailService } from "../services/email.service";
 import { sessionTracker } from "../services/sessionTracker.service";
+import { extractTokenFromRequest } from "../middlewares/auth.middleware";
+import { verifyJwtToken } from "../utils/token";
 
 export class AdminAuthController {
   constructor(
@@ -44,16 +46,16 @@ export class AdminAuthController {
       }
 
       const userRole = (user.role || "").toUpperCase();
-      if (userRole !== "ADMIN" && userRole !== "AGENT") {
+      if (userRole !== "ADMIN") {
         throw new AppError(
-          "Access denied: This portal is reserved for administrators and authorized agents only.",
+          "Access denied: This portal is strictly reserved for administrators only.",
           403
         );
       }
 
-      if (userRole === "AGENT" && user.accountStatus !== "ACTIVE") {
+      if (user.accountStatus !== "ACTIVE") {
         throw new AppError(
-          "Your agent application is currently pending administrator verification.",
+          "Your administrator account is not active.",
           403
         );
       }
@@ -105,13 +107,24 @@ export class AdminAuthController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const userId = (req as any).user?.userId;
+      let userId = (req as any).user?.userId;
+      if (!userId) {
+        const token = extractTokenFromRequest(req);
+        if (token) {
+          try {
+            userId = verifyJwtToken(token).userId;
+          } catch {
+            // Ignore invalid/expired token on logout
+          }
+        }
+      }
       if (userId) {
         sessionTracker.recordLogout(userId, false);
       }
 
       res.clearCookie("token", {
         httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
       });
 
@@ -158,7 +171,7 @@ export class AdminAuthController {
       }
 
       const role = (user.role || "").toUpperCase();
-      if (role !== "ADMIN" && role !== "AGENT") {
+      if (role !== "ADMIN") {
         throw new AppError("Access denied: Not an administrator", 403);
       }
 
@@ -453,6 +466,253 @@ export class AdminAuthController {
   };
 
   /**
+   * GET /api/admin/dashboard/stats
+   * Aggregated real KPIs for the Admin Dashboard (no fake/estimated metrics)
+   */
+  getDashboardStats = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const now = new Date();
+      const [
+        totalPackages,
+        activePackages,
+        totalDepartures,
+        activeDepartures,
+        customerBookingGroups,
+        revenueAgg,
+        enquiryGroups,
+        totalCoupons,
+        activeCoupons,
+        couponUsageAgg,
+        totalUsers,
+        totalAgents,
+        activeAgents,
+        pendingAgents,
+        recentBookings,
+        recentEnquiries,
+        agentPerformanceRaw,
+      ] = await Promise.all([
+        this.prisma.allPackages.count(),
+        this.prisma.allPackages.count({ where: { isActive: true } }),
+        this.prisma.booking.count(),
+        this.prisma.booking.count({
+          where: { status: { in: ["OPEN", "FAST_FILLING"] } },
+        }),
+        this.prisma.customerBooking.groupBy({
+          by: ["status"],
+          _count: { _all: true },
+        }),
+        this.prisma.customerBooking.aggregate({
+          where: { status: { not: "CANCELLED" } },
+          _sum: { totalAmount: true, discountAmount: true },
+          _count: { _all: true },
+        }),
+        this.prisma.enquiry.groupBy({
+          by: ["status"],
+          _count: { _all: true },
+        }),
+        this.prisma.discountCoupon.count(),
+        this.prisma.discountCoupon.count({
+          where: { isActive: true, validUntil: { gte: now } },
+        }),
+        this.prisma.discountCoupon.aggregate({
+          _sum: { usageLimit: true },
+        }),
+        this.prisma.user.count({ where: { role: "USER" } }),
+        this.prisma.user.count({ where: { role: "AGENT" } }),
+        this.prisma.user.count({
+          where: { role: "AGENT", accountStatus: "ACTIVE" },
+        }),
+        this.prisma.user.count({
+          where: { role: "AGENT", accountStatus: "PENDING_APPROVAL" },
+        }),
+        this.prisma.customerBooking.findMany({
+          take: 8,
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: { select: { id: true, name: true, email: true } },
+            package: { select: { id: true, packageName: true, toPlace: true } },
+            departure: { select: { id: true, departureTime: true } },
+          },
+        }),
+        this.prisma.enquiry.findMany({
+          take: 8,
+          orderBy: { createdAt: "desc" },
+          include: {
+            package: { select: { id: true, packageName: true } },
+            assignedAgent: { select: { id: true, name: true, email: true } },
+          },
+        }),
+        this.prisma.user.findMany({
+          where: { role: "AGENT" },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            accountStatus: true,
+            assignedEnquiries: {
+              select: { id: true, status: true },
+            },
+          },
+          take: 20,
+        }),
+      ]);
+
+      const bookingStatusMap: Record<string, number> = {};
+      let totalCustomerBookings = 0;
+      for (const row of customerBookingGroups) {
+        bookingStatusMap[row.status] = row._count._all;
+        totalCustomerBookings += row._count._all;
+      }
+
+      const enquiryStatusMap: Record<string, number> = {};
+      let totalEnquiries = 0;
+      for (const row of enquiryGroups) {
+        enquiryStatusMap[row.status] = row._count._all;
+        totalEnquiries += row._count._all;
+      }
+
+      const agentPerformance = agentPerformanceRaw.map((ag) => {
+        const assigned = ag.assignedEnquiries.length;
+        const resolved = ag.assignedEnquiries.filter(
+          (e) => e.status === "RESOLVED" || e.status === "CLOSED"
+        ).length;
+        return {
+          id: ag.id,
+          name: ag.name,
+          email: ag.email,
+          accountStatus: ag.accountStatus,
+          assignedEnquiries: assigned,
+          resolvedEnquiries: resolved,
+          resolutionRate: assigned > 0 ? Math.round((resolved / assigned) * 100) : 0,
+        };
+      });
+
+      res.status(200).json({
+        success: true,
+        data: {
+          packages: {
+            total: totalPackages,
+            active: activePackages,
+            inactive: totalPackages - activePackages,
+          },
+          departures: {
+            total: totalDepartures,
+            active: activeDepartures,
+          },
+          customerBookings: {
+            total: totalCustomerBookings,
+            confirmed: bookingStatusMap["CONFIRMED"] || 0,
+            pending: bookingStatusMap["PENDING"] || 0,
+            completed: bookingStatusMap["COMPLETED"] || 0,
+            cancelled: bookingStatusMap["CANCELLED"] || 0,
+            bookedRevenue: Number(revenueAgg._sum.totalAmount || 0),
+            totalDiscountsGiven: Number(revenueAgg._sum.discountAmount || 0),
+          },
+          enquiries: {
+            total: totalEnquiries,
+            newCount: enquiryStatusMap["NEW"] || 0,
+            assignedCount: enquiryStatusMap["ASSIGNED"] || 0,
+            inProgressCount: enquiryStatusMap["IN_PROGRESS"] || 0,
+            followUpCount: enquiryStatusMap["FOLLOW_UP"] || 0,
+            resolvedCount:
+              (enquiryStatusMap["RESOLVED"] || 0) + (enquiryStatusMap["CLOSED"] || 0),
+          },
+          coupons: {
+            total: totalCoupons,
+            active: activeCoupons,
+            totalRedemptions: couponUsageAgg._sum.usageLimit || 0,
+          },
+          users: {
+            totalCustomers: totalUsers,
+            totalAgents,
+            activeAgents,
+            pendingAgents,
+          },
+          agentPerformance,
+          recentBookings,
+          recentEnquiries,
+        },
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
+   * GET /api/admin/users/:id
+   * Detailed user view including customer booking history & enquiries
+   */
+  getUserById = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const userId = Number(req.params.id);
+      if (!userId || isNaN(userId)) {
+        throw new AppError("Invalid user ID", 400);
+      }
+
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          mobile: true,
+          role: true,
+          isEmailVerified: true,
+          accountStatus: true,
+          approvedAt: true,
+          rejectedAt: true,
+          rejectionReason: true,
+          createdAt: true,
+          updatedAt: true,
+          customerBookings: {
+            orderBy: { createdAt: "desc" },
+            take: 50,
+            include: {
+              package: { select: { id: true, packageName: true, toPlace: true } },
+              departure: { select: { id: true, departureTime: true, departurePlace: true } },
+            },
+          },
+          submittedEnquiries: {
+            orderBy: { createdAt: "desc" },
+            take: 25,
+          },
+          assignedEnquiries: {
+            orderBy: { createdAt: "desc" },
+            take: 25,
+          },
+        },
+      });
+
+      if (!user) {
+        throw new AppError("User not found", 404);
+      }
+
+      const session = sessionTracker.getSession(user.id);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          ...user,
+          isLoggedIn: session.isLoggedIn,
+          sessionStatus: session.sessionStatus,
+          lastLoginAt: session.lastLoginAt,
+          loginHistory: session.loginHistory,
+        },
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
    * POST /api/admin/users/:id/logout
    * Admin terminates a user's live logged-in session
    */
@@ -504,7 +764,9 @@ export const adminAuthController = new AdminAuthController();
 export const adminLogin = adminAuthController.adminLogin;
 export const adminLogout = adminAuthController.adminLogout;
 export const getAdminProfile = adminAuthController.getAdminProfile;
+export const getDashboardStats = adminAuthController.getDashboardStats;
 export const getAllUsers = adminAuthController.getAllUsers;
+export const getUserById = adminAuthController.getUserById;
 export const approveAgent = adminAuthController.approveAgent;
 export const rejectAgent = adminAuthController.rejectAgent;
 export const updateUserStatus = adminAuthController.updateUserStatus;

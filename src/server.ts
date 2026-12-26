@@ -10,37 +10,55 @@ import customerBookingRouter from "./routers/customerBooking.router";
 import couponRouter from "./routers/coupon.router";
 import blogRouter from "./routers/blog.router";
 import uploadRouter from "./routers/upload.router";
+import enquiryRouter from "./routers/enquiry.router";
+import wishlistRouter from "./routers/wishlist.router";
+import newsletterRouter from "./routers/newsletter.router";
 import { errorHandler } from "./middlewares/error.middleware";
+import { securityHeaders, createCsrfOriginGuard } from "./middlewares/security.middleware";
 import { config } from "./configs";
-// import cors from "cors"
+import logger from "./utils/logger";
 
 const app = express();
 
-// app.use(cors({
-//   "origin": process.env.CORS_ORIGINS,
-//   "methods": "GET,PUT,PATCH,POST,DELETE",
-//   "preflightContinue": false,
-//   "optionsSuccessStatus": 204
-// }))
+// Security headers (Helmet-equivalent)
+app.use(securityHeaders);
 
-// Serve uploaded static files
-app.use("/uploads", express.static(path.resolve(process.cwd(), "public", "uploads")));
+// Serve uploaded static files with nosniff header
+app.use(
+  "/uploads",
+  express.static(path.resolve(process.cwd(), "public", "uploads"), {
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  })
+);
 
-// CORS configuration to allow requests from frontend (Next.js, Vite admin panel, etc.)
+// Strict CORS configuration using explicit trusted origins from config.CORS_ORIGINS
+const allowedOrigins = new Set(config.CORS_ORIGINS);
 app.use((req, res, next) => {
-  const origin = req.headers.origin || "*";
-  res.header("Access-Control-Allow-Origin", origin);
-  res.header("Access-Control-Allow-Credentials", "true");
-  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+    res.header("Access-Control-Allow-Origin", origin);
+    res.header("Vary", "Origin");
+    res.header("Access-Control-Allow-Credentials", "true");
+    res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+    res.header(
+      "Access-Control-Allow-Headers",
+      "Origin, X-Requested-With, Content-Type, Accept, Authorization"
+    );
+  }
   if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+      return res.sendStatus(403);
+    }
     return res.sendStatus(204);
   }
   next();
 });
 
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
+app.use(createCsrfOriginGuard(allowedOrigins));
 
 // Health check — always works even without a DB
 app.get("/api/health", (_req, res) => {
@@ -94,6 +112,18 @@ app.use("/api/v1/blogs", blogRouter);
 app.use("/api/upload", uploadRouter);
 app.use("/api/v1/upload", uploadRouter);
 
+// Enquiry / Query / Support Management routes (/api/enquiries)
+app.use("/api/enquiries", enquiryRouter);
+app.use("/api/v1/enquiries", enquiryRouter);
+
+// Customer Wishlist routes (/api/wishlist)
+app.use("/api/wishlist", wishlistRouter);
+app.use("/api/v1/wishlist", wishlistRouter);
+
+// Newsletter Subscription routes (/api/newsletter)
+app.use("/api/newsletter", newsletterRouter);
+app.use("/api/v1/newsletter", newsletterRouter);
+
 // Global Error Handler
 app.use(errorHandler);
 
@@ -101,19 +131,18 @@ const PORT = config.PORT;
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(PORT, () => {
-    console.log(`\nServer is running on http://localhost:${PORT}`);
-    console.log(`Health check: http://localhost:${PORT}/api/health`);
+    logger.info(`Server is running on http://localhost:${PORT}`, {
+      healthCheck: `http://localhost:${PORT}/api/health`,
+      corsOrigins: config.CORS_ORIGINS,
+      dbConfigured: Boolean(config.DATABASE_URL),
+      smtpConfigured: Boolean(config.SMTP_HOST),
+    });
 
     if (!config.DATABASE_URL) {
-      console.warn("\nWARNING: DATABASE_URL is not set in your .env file.");
-      console.warn("All database operations will fail until you configure it.");
-      console.warn("Edit rs-holidays-backend/.env and add your SQL Server connection string.\n");
-    } else {
-      console.log("Database URL configured");
+      logger.warn("DATABASE_URL is not set in .env — database operations will fail.");
     }
-
     if (!config.SMTP_HOST) {
-      console.warn("SMTP not configured — verification emails will not be sent");
+      logger.warn("SMTP not configured — verification emails will not be sent.");
     }
   });
 }

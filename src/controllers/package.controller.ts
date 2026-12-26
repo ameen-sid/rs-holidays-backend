@@ -139,6 +139,24 @@ export class PackageController {
   };
 
   /**
+   * GET /api/packages/last-minute
+   */
+  getLastMinutePackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const validatedQuery = packageQuerySchema.parse(req.query);
+      const result = await this.packageService.getLastMinutePackages(validatedQuery);
+
+      res.status(200).json({
+        success: true,
+        data: result.packages,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
    * GET /api/packages/:id
    */
   getPackageById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -221,6 +239,7 @@ export const getDomesticPackages = packageController.getDomesticPackages;
 export const getDevinePackages = packageController.getDevinePackages;
 export const getRomanticPackages = packageController.getRomanticPackages;
 export const getHeritagePackages = packageController.getHeritagePackages;
+export const getLastMinutePackages = packageController.getLastMinutePackages;
 export const getPackageById = packageController.getPackageById;
 export const updatePackage = packageController.updatePackage;
 export const deletePackage = packageController.deletePackage;

@@ -4,6 +4,8 @@ import {
   assignDeparture,
   createMyCustomerBooking,
   getMyCustomerBookings,
+  getMyCustomerBookingById,
+  cancelMyCustomerBooking,
   createCustomerBooking,
   getAllCustomerBookings,
   getCustomerBookingById,
@@ -21,6 +23,8 @@ router.get("/available-departures", getAvailableDepartures);
 // Authenticated customer self-service routes (MUST come before /:id)
 router.get("/my", authenticate, getMyCustomerBookings);
 router.post("/my", authenticate, createMyCustomerBooking);
+router.get("/my/:id", authenticate, getMyCustomerBookingById);
+router.patch("/my/:id/cancel", authenticate, cancelMyCustomerBooking);
 
 // Admin / Agent customer booking management & review routes
 router.get("/", requireAdmin, getAllCustomerBookings);

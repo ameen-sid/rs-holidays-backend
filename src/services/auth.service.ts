@@ -61,12 +61,13 @@ export class AuthService {
 
     if (!isAgent) {
       const rawToken = crypto.randomBytes(32).toString("hex");
+      const hashedToken = hashToken(rawToken);
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
       await this.prisma.verificationToken.create({
         data: {
           userId: user.id,
-          tokenHash: rawToken,
+          tokenHash: hashedToken,
           type: "EMAIL_VERIFICATION",
           expiresAt,
         },
@@ -223,7 +224,11 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new AppError("No account found with this email address", 404);
+      // Return generic success response to prevent account/email enumeration
+      return {
+        success: true,
+        message: "If an account with that email exists, a password reset link has been sent.",
+      };
     }
 
     // Invalidate any existing unused reset tokens for this user
@@ -238,14 +243,15 @@ export class AuthService {
       },
     });
 
-    // Generate unique raw token
+    // Generate unique raw token & store only its SHA-256 hash
     const rawToken = crypto.randomBytes(32).toString("hex");
+    const hashedToken = hashToken(rawToken);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
     await this.prisma.verificationToken.create({
       data: {
         userId: user.id,
-        tokenHash: rawToken,
+        tokenHash: hashedToken,
         type: "PASSWORD_RESET",
         expiresAt,
       },
@@ -273,10 +279,11 @@ export class AuthService {
     }
 
     const cleanToken = token.trim();
+    const hashedToken = hashToken(cleanToken);
     const tokenRecord = await this.prisma.verificationToken.findFirst({
       where: {
-        tokenHash: cleanToken,
         type: "PASSWORD_RESET",
+        OR: [{ tokenHash: hashedToken }, { tokenHash: cleanToken }],
       },
       include: {
         user: {
@@ -322,10 +329,11 @@ export class AuthService {
     }
 
     const cleanToken = token.trim();
+    const hashedToken = hashToken(cleanToken);
     const tokenRecord = await this.prisma.verificationToken.findFirst({
       where: {
-        tokenHash: cleanToken,
         type: "PASSWORD_RESET",
+        OR: [{ tokenHash: hashedToken }, { tokenHash: cleanToken }],
       },
       include: {
         user: true,

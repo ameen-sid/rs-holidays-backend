@@ -2,14 +2,22 @@
   "5": {
     "userId": 5,
     "isLoggedIn": true,
-    "lastLoginAt": "2026-12-15T06:04:44.039Z",
-    "lastActiveAt": "2026-12-15T09:14:06.504Z",
+    "lastLoginAt": "2026-12-26T18:11:57.887Z",
+    "lastActiveAt": "2026-12-26T18:53:01.817Z",
     "lastLogoutAt": "2026-12-15T05:31:27.740Z",
     "ipAddress": "::1",
     "device": "Chrome on Windows",
     "deviceType": "Desktop",
     "os": "Windows",
     "loginHistory": [
+      {
+        "timestamp": "2026-12-26T18:11:57.887Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
       {
         "timestamp": "2026-12-15T06:04:44.039Z",
         "ipAddress": "::1",
@@ -55,8 +63,8 @@
   "6": {
     "userId": 6,
     "isLoggedIn": true,
-    "lastLoginAt": "2026-12-15T06:05:59.692Z",
-    "lastActiveAt": "2026-12-15T06:05:59.692Z",
+    "lastLoginAt": "2026-12-26T18:21:29.199Z",
+    "lastActiveAt": "2026-12-26T18:21:29.199Z",
     "lastLogoutAt": null,
     "ipAddress": "::1",
     "device": "Chrome on Windows",
@@ -64,11 +72,391 @@
     "os": "Windows",
     "loginHistory": [
       {
+        "timestamp": "2026-12-26T18:21:29.199Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
+      {
         "timestamp": "2026-12-15T06:05:59.692Z",
         "ipAddress": "::1",
         "device": "Chrome on Windows",
         "deviceType": "Desktop",
         "os": "Windows",
+        "status": "Success"
+      }
+    ]
+  },
+  "8": {
+    "userId": 8,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:38:41.472Z",
+    "lastActiveAt": "2026-12-26T17:38:41.472Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:38:41.472Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "9": {
+    "userId": 9,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:38:41.691Z",
+    "lastActiveAt": "2026-12-26T17:38:41.691Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:38:41.691Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "10": {
+    "userId": 10,
+    "isLoggedIn": false,
+    "lastLoginAt": "2026-12-26T17:38:42.083Z",
+    "lastActiveAt": "2026-12-26T17:38:42.083Z",
+    "lastLogoutAt": "2026-12-26T17:38:43.454Z",
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:38:43.454Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Terminated"
+      },
+      {
+        "timestamp": "2026-12-26T17:38:42.083Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ],
+    "revokedBefore": 1798306723454
+  },
+  "11": {
+    "userId": 11,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:38:41.890Z",
+    "lastActiveAt": "2026-12-26T17:38:41.890Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:38:41.890Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "12": {
+    "userId": 12,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:41:07.167Z",
+    "lastActiveAt": "2026-12-26T17:41:07.167Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:07.167Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "13": {
+    "userId": 13,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:41:06.832Z",
+    "lastActiveAt": "2026-12-26T17:41:06.832Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:06.832Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "14": {
+    "userId": 14,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:41:06.983Z",
+    "lastActiveAt": "2026-12-26T17:41:06.983Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:06.983Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "15": {
+    "userId": 15,
+    "isLoggedIn": false,
+    "lastLoginAt": "2026-12-26T17:41:07.291Z",
+    "lastActiveAt": "2026-12-26T17:41:07.291Z",
+    "lastLogoutAt": "2026-12-26T17:41:08.176Z",
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:08.176Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Terminated"
+      },
+      {
+        "timestamp": "2026-12-26T17:41:07.291Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ],
+    "revokedBefore": 1798306868176
+  },
+  "16": {
+    "userId": 16,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:41:41.175Z",
+    "lastActiveAt": "2026-12-26T17:41:41.175Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:41.175Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "17": {
+    "userId": 17,
+    "isLoggedIn": false,
+    "lastLoginAt": "2026-12-26T17:41:41.461Z",
+    "lastActiveAt": "2026-12-26T17:41:41.461Z",
+    "lastLogoutAt": "2026-12-26T17:41:42.386Z",
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:42.386Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Terminated"
+      },
+      {
+        "timestamp": "2026-12-26T17:41:41.461Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ],
+    "revokedBefore": 1798306902386
+  },
+  "18": {
+    "userId": 18,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:41:41.027Z",
+    "lastActiveAt": "2026-12-26T17:41:41.027Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:41.027Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "19": {
+    "userId": 19,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:41:41.330Z",
+    "lastActiveAt": "2026-12-26T17:41:41.330Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:41:41.330Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "20": {
+    "userId": 20,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:50:23.470Z",
+    "lastActiveAt": "2026-12-26T17:50:23.470Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:50:23.470Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "21": {
+    "userId": 21,
+    "isLoggedIn": false,
+    "lastLoginAt": "2026-12-26T17:50:23.869Z",
+    "lastActiveAt": "2026-12-26T17:50:23.869Z",
+    "lastLogoutAt": "2026-12-26T17:50:25.336Z",
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:50:25.336Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Terminated"
+      },
+      {
+        "timestamp": "2026-12-26T17:50:23.869Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ],
+    "revokedBefore": 1798307425336
+  },
+  "22": {
+    "userId": 22,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:50:23.669Z",
+    "lastActiveAt": "2026-12-26T17:50:23.669Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:50:23.669Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "23": {
+    "userId": 23,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-26T17:50:23.246Z",
+    "lastActiveAt": "2026-12-26T17:50:23.246Z",
+    "lastLogoutAt": null,
+    "ipAddress": "127.0.0.1",
+    "device": "Browser on Unknown OS",
+    "deviceType": "Desktop",
+    "os": "Unknown OS",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-26T17:50:23.246Z",
+        "ipAddress": "127.0.0.1",
+        "device": "Browser on Unknown OS",
+        "deviceType": "Desktop",
+        "os": "Unknown OS",
         "status": "Success"
       }
     ]

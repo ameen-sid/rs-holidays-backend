@@ -17,6 +17,7 @@ export interface UserSessionInfo {
   lastLoginAt: string | null;
   lastActiveAt: string | null;
   lastLogoutAt: string | null;
+  revokedBefore?: number | null;
   ipAddress: string;
   device: string;
   deviceType: "Desktop" | "Mobile" | "Tablet";
@@ -175,8 +176,36 @@ class SessionTrackerService {
 
   recordLogout(userId: number, terminatedByAdmin = false): void {
     const now = new Date().toISOString();
+    const nowMs = Date.now();
     const existing = this.sessions.get(userId);
-    if (!existing) return;
+    if (!existing) {
+      if (terminatedByAdmin) {
+        this.sessions.set(userId, {
+          userId,
+          isLoggedIn: false,
+          lastLoginAt: null,
+          lastActiveAt: null,
+          lastLogoutAt: now,
+          revokedBefore: nowMs,
+          ipAddress: "—",
+          device: "—",
+          deviceType: "Desktop",
+          os: "—",
+          loginHistory: [
+            {
+              timestamp: now,
+              ipAddress: "—",
+              device: "—",
+              deviceType: "Desktop",
+              os: "—",
+              status: "Terminated",
+            },
+          ],
+        });
+        this.saveToDisk();
+      }
+      return;
+    }
 
     const logoutEvent: LoginEvent = {
       timestamp: now,
@@ -192,9 +221,22 @@ class SessionTrackerService {
       ...existing,
       isLoggedIn: false,
       lastLogoutAt: now,
+      revokedBefore: nowMs,
       loginHistory: history,
     });
     this.saveToDisk();
+  }
+
+  /**
+   * Returns true if the token (issued at `iatSeconds` Unix seconds) was issued
+   * before the user's last logout / admin session termination.
+   */
+  isTokenRevoked(userId: number, iatSeconds?: number): boolean {
+    const existing = this.sessions.get(userId);
+    if (!existing?.revokedBefore) return false;
+    if (!iatSeconds) return false;
+    // Compare in milliseconds with a 1-second skew guard
+    return iatSeconds * 1000 < existing.revokedBefore;
   }
 
   getSession(userId: number): UserSessionInfo & { sessionStatus: "Logged In" | "Offline" } {

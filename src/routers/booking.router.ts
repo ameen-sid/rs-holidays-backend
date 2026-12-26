@@ -6,6 +6,7 @@ import {
   getLastMinuteBookings,
   getBookingsByPackageId,
   getBookingById,
+  getDepartureManifest,
   updateBooking,
   deleteBooking,
 } from "../controllers/booking.controller";
@@ -21,6 +22,7 @@ router.get("/weekend", getWeekendBookings);
 router.get("/last-minute", getLastMinuteBookings);
 router.get("/package/:packageId", getBookingsByPackageId);
 
+router.get("/:id/manifest", requireAdmin, getDepartureManifest);
 router.get("/:id", getBookingById);
 
 // Protected: Admin / Agent CRUD operations

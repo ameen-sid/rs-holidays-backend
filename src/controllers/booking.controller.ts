@@ -125,6 +125,28 @@ export class BookingController {
   };
 
   /**
+   * GET /api/bookings/:id/manifest
+   * Admin: Passenger manifest & linked customer bookings for a departure
+   */
+  getDepartureManifest = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { id } = bookingIdParamSchema.parse(req.params);
+      const manifest = await this.bookingService.getDepartureManifest(id);
+
+      res.status(200).json({
+        success: true,
+        data: manifest,
+      });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
+  };
+
+  /**
    * PUT /api/bookings/:id
    */
   updateBooking = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -189,6 +211,7 @@ export const getWeekendBookings = bookingController.getWeekendBookings;
 export const getLastMinuteBookings = bookingController.getLastMinuteBookings;
 export const getBookingsByPackageId = bookingController.getBookingsByPackageId;
 export const getBookingById = bookingController.getBookingById;
+export const getDepartureManifest = bookingController.getDepartureManifest;
 export const updateBooking = bookingController.updateBooking;
 export const deleteBooking = bookingController.deleteBooking;
 export default bookingController;
