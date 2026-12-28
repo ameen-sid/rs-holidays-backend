@@ -12,7 +12,6 @@ import blogRouter from "./routers/blog.router";
 import uploadRouter from "./routers/upload.router";
 import enquiryRouter from "./routers/enquiry.router";
 import wishlistRouter from "./routers/wishlist.router";
-import newsletterRouter from "./routers/newsletter.router";
 import { errorHandler } from "./middlewares/error.middleware";
 import { securityHeaders, createCsrfOriginGuard } from "./middlewares/security.middleware";
 import { config } from "./configs";
@@ -119,10 +118,6 @@ app.use("/api/v1/enquiries", enquiryRouter);
 // Customer Wishlist routes (/api/wishlist)
 app.use("/api/wishlist", wishlistRouter);
 app.use("/api/v1/wishlist", wishlistRouter);
-
-// Newsletter Subscription routes (/api/newsletter)
-app.use("/api/newsletter", newsletterRouter);
-app.use("/api/v1/newsletter", newsletterRouter);
 
 // Global Error Handler
 app.use(errorHandler);

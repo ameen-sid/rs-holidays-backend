@@ -2,14 +2,54 @@
   "5": {
     "userId": 5,
     "isLoggedIn": true,
-    "lastLoginAt": "2026-12-26T18:11:57.887Z",
-    "lastActiveAt": "2026-12-26T18:53:01.817Z",
-    "lastLogoutAt": "2026-12-15T05:31:27.740Z",
+    "lastLoginAt": "2026-12-28T05:57:27.702Z",
+    "lastActiveAt": "2026-12-28T06:57:28.562Z",
+    "lastLogoutAt": "2026-12-28T05:51:45.868Z",
     "ipAddress": "::1",
-    "device": "Chrome on Windows",
-    "deviceType": "Desktop",
-    "os": "Windows",
+    "device": "Safari on macOS",
+    "deviceType": "Mobile",
+    "os": "macOS",
     "loginHistory": [
+      {
+        "timestamp": "2026-12-28T05:57:27.702Z",
+        "ipAddress": "::1",
+        "device": "Safari on macOS",
+        "deviceType": "Mobile",
+        "os": "macOS",
+        "status": "Success"
+      },
+      {
+        "timestamp": "2026-12-28T05:51:45.868Z",
+        "ipAddress": "::1",
+        "device": "Safari on macOS",
+        "deviceType": "Mobile",
+        "os": "macOS",
+        "status": "Logout"
+      },
+      {
+        "timestamp": "2026-12-28T05:50:43.851Z",
+        "ipAddress": "::1",
+        "device": "Safari on macOS",
+        "deviceType": "Mobile",
+        "os": "macOS",
+        "status": "Success"
+      },
+      {
+        "timestamp": "2026-12-28T05:36:44.491Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Logout"
+      },
+      {
+        "timestamp": "2026-12-28T05:09:47.763Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
       {
         "timestamp": "2026-12-26T18:11:57.887Z",
         "ipAddress": "::1",
@@ -49,28 +89,28 @@
         "deviceType": "Desktop",
         "os": "Windows",
         "status": "Logout"
-      },
-      {
-        "timestamp": "2026-12-14T06:58:49.614Z",
-        "ipAddress": "::1",
-        "device": "Chrome on Windows",
-        "deviceType": "Desktop",
-        "os": "Windows",
-        "status": "Success"
       }
     ]
   },
   "6": {
     "userId": 6,
     "isLoggedIn": true,
-    "lastLoginAt": "2026-12-26T18:21:29.199Z",
-    "lastActiveAt": "2026-12-26T18:21:29.199Z",
+    "lastLoginAt": "2026-12-28T05:10:25.933Z",
+    "lastActiveAt": "2026-12-28T05:10:25.933Z",
     "lastLogoutAt": null,
     "ipAddress": "::1",
     "device": "Chrome on Windows",
     "deviceType": "Desktop",
     "os": "Windows",
     "loginHistory": [
+      {
+        "timestamp": "2026-12-28T05:10:25.933Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
       {
         "timestamp": "2026-12-26T18:21:29.199Z",
         "ipAddress": "::1",
@@ -457,6 +497,59 @@
         "device": "Browser on Unknown OS",
         "deviceType": "Desktop",
         "os": "Unknown OS",
+        "status": "Success"
+      }
+    ]
+  },
+  "28": {
+    "userId": 28,
+    "isLoggedIn": true,
+    "lastLoginAt": "2026-12-28T05:58:36.412Z",
+    "lastActiveAt": "2026-12-28T06:54:03.554Z",
+    "lastLogoutAt": "2026-12-28T05:57:00.691Z",
+    "ipAddress": "::1",
+    "device": "Chrome on Windows",
+    "deviceType": "Desktop",
+    "os": "Windows",
+    "loginHistory": [
+      {
+        "timestamp": "2026-12-28T05:58:36.412Z",
+        "ipAddress": "::1",
+        "device": "Safari on macOS",
+        "deviceType": "Mobile",
+        "os": "macOS",
+        "status": "Success"
+      },
+      {
+        "timestamp": "2026-12-28T05:57:00.691Z",
+        "ipAddress": "::1",
+        "device": "Safari on macOS",
+        "deviceType": "Mobile",
+        "os": "macOS",
+        "status": "Logout"
+      },
+      {
+        "timestamp": "2026-12-28T05:54:12.480Z",
+        "ipAddress": "::1",
+        "device": "Safari on macOS",
+        "deviceType": "Mobile",
+        "os": "macOS",
+        "status": "Success"
+      },
+      {
+        "timestamp": "2026-12-28T05:47:24.491Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Logout"
+      },
+      {
+        "timestamp": "2026-12-28T05:38:46.558Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
         "status": "Success"
       }
     ]

@@ -90,7 +90,6 @@ async function main() {
   const createdCustomerBookingIds: number[] = [];
   const createdCouponIds: number[] = [];
   const createdEnquiryIds: number[] = [];
-  let createdNewsletterEmail: string | null = null;
 
   try {
     const passwordPlain = "TestPass@123";
@@ -506,8 +505,8 @@ async function main() {
       assert(adminGetRes.data.data.history.length >= 3);
     });
 
-    // ─── Wishlist, Newsletter, Profile & Dashboard Stats ───
-    await test("Features: Wishlist, Newsletter, Customer Profile Update, and Admin Dashboard Stats", async () => {
+    // ─── Wishlist, Profile & Dashboard Stats ───
+    await test("Features: Wishlist, Customer Profile Update, and Admin Dashboard Stats", async () => {
       const addWish = await api(baseUrl, "POST", "/api/wishlist", {
         token: custAToken,
         body: { packageId: testPkgId },
@@ -522,12 +521,6 @@ async function main() {
         token: custAToken,
       });
       assert.equal(delWish.status, 200);
-
-      createdNewsletterEmail = `news_${RUN_ID}@test.rsholidays.local`;
-      const newsRes = await api(baseUrl, "POST", "/api/newsletter/subscribe", {
-        body: { email: createdNewsletterEmail },
-      });
-      assert.equal(newsRes.status, 201);
 
       const updateMe = await api(baseUrl, "PUT", "/api/auth/me", {
         token: custAToken,
@@ -592,11 +585,6 @@ async function main() {
     }
     if (createdUserIds.length > 0) {
       await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
-    }
-    if (createdNewsletterEmail) {
-      await prisma.newsletterSubscriber.deleteMany({
-        where: { email: createdNewsletterEmail },
-      });
     }
 
     await prisma.$disconnect();
