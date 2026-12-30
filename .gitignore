@@ -9,3 +9,5 @@ API_WORKFLOW.md
 PROJECT_WORKFLOW.txt
 
 prisma/migrations/*
+
+.user-session.json
