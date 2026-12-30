@@ -5,21 +5,21 @@ export const createPackageSchema = z
     packageName: z.string().trim().min(1, "Package name is required").max(255),
     state: z.string().trim().min(1, "State is required").max(150),
     country: z.string().trim().max(150).optional().default("India"),
-    fromPlace: z.string().trim().min(1, "Starting location is required").max(255),
+    fromPlace: z.string().trim().max(255).optional().default(""),
     toPlace: z.string().trim().min(1, "Destination is required").max(255),
-    totalDays: z.coerce.number().int().min(1, "Total days must be at least 1"),
-    totalNights: z.coerce.number().int().min(0, "Total nights must be 0 or more"),
-    activities: z.string().trim().min(1, "Activities detail is required"),
+    totalDays: z.coerce.number().int().min(1, "Total days must be at least 1").optional().default(1),
+    totalNights: z.coerce.number().int().min(0, "Total nights must be 0 or more").optional().default(0),
+    activities: z.string().trim().optional().default(""),
     ratings: z.coerce.number().min(0).max(5).optional().default(0),
     // Support both prices and price
     prices: z.coerce.number().int().min(0, "Price must be a positive number").optional(),
     price: z.coerce.number().int().min(0).optional(),
-    overview: z.string().trim().min(1, "Overview is required"),
+    overview: z.string().trim().optional().default(""),
     // Support itenaries and itenary
     itenaries: z.string().trim().optional(),
     itenary: z.string().trim().optional(),
-    inclusions: z.string().trim().min(1, "Inclusions detail is required"),
-    exclusions: z.string().trim().min(1, "Exclusions detail is required"),
+    inclusions: z.string().trim().optional().default("[]"),
+    exclusions: z.string().trim().optional().default("[]"),
     otherInfo: z.string().trim().optional().nullable(),
     // Support both importantDetails and ImportantDetails
     importantDetails: z.string().trim().optional(),
@@ -39,38 +39,34 @@ export const createPackageSchema = z
   })
   .transform((data) => {
     const finalPrice = data.prices !== undefined ? data.prices : (data.price !== undefined ? data.price : 0);
-    const finalItenaries = data.itenaries || data.itenary || "";
+    const finalItenaries = data.itenaries || data.itenary || "[]";
     const finalImportantDetails = data.importantDetails || data.ImportantDetails || "";
     const finalIsLuxury = data.isLuxury !== undefined ? data.isLuxury : (data.isluxury !== undefined ? data.isluxury : false);
     const finalVideo = data.video || data.packageVideo || null;
+    const cleanedImages = Array.isArray(data.images) ? data.images.filter(Boolean) : [];
     const finalImages = Array.isArray(data.images)
-      ? JSON.stringify(data.images.filter(Boolean))
+      ? cleanedImages.length > 0
+        ? JSON.stringify(cleanedImages)
+        : null
       : typeof data.images === "string" && data.images.trim()
         ? data.images.trim()
         : null;
-
-    if (!finalItenaries) {
-      throw new Error("Itinerary details are required");
-    }
-    if (!finalImportantDetails) {
-      throw new Error("Important details are required");
-    }
 
     return {
       packageName: data.packageName,
       state: data.state,
       country: data.country || "India",
-      fromPlace: data.fromPlace,
+      fromPlace: data.fromPlace || "",
       toPlace: data.toPlace,
       totalDays: data.totalDays,
       totalNights: data.totalNights,
-      activities: data.activities,
+      activities: data.activities || "",
       ratings: data.ratings,
       prices: finalPrice,
-      overview: data.overview,
+      overview: data.overview || "",
       itenaries: finalItenaries,
-      inclusions: data.inclusions,
-      exclusions: data.exclusions,
+      inclusions: data.inclusions || "[]",
+      exclusions: data.exclusions || "[]",
       otherInfo: data.otherInfo ?? null,
       importantDetails: finalImportantDetails,
       isLuxury: finalIsLuxury,
@@ -89,19 +85,19 @@ export const updatePackageSchema = z
     packageName: z.string().trim().min(1).max(255).optional(),
     state: z.string().trim().min(1).max(150).optional(),
     country: z.string().trim().max(150).optional(),
-    fromPlace: z.string().trim().min(1).max(255).optional(),
+    fromPlace: z.string().trim().max(255).optional(),
     toPlace: z.string().trim().min(1).max(255).optional(),
     totalDays: z.coerce.number().int().min(1).optional(),
     totalNights: z.coerce.number().int().min(0).optional(),
-    activities: z.string().trim().min(1).optional(),
+    activities: z.string().trim().optional(),
     ratings: z.coerce.number().min(0).max(5).optional(),
     prices: z.coerce.number().int().min(0).optional(),
     price: z.coerce.number().int().min(0).optional(),
-    overview: z.string().trim().min(1).optional(),
+    overview: z.string().trim().optional(),
     itenaries: z.string().trim().optional(),
     itenary: z.string().trim().optional(),
-    inclusions: z.string().trim().min(1).optional(),
-    exclusions: z.string().trim().min(1).optional(),
+    inclusions: z.string().trim().optional(),
+    exclusions: z.string().trim().optional(),
     otherInfo: z.string().trim().optional().nullable(),
     importantDetails: z.string().trim().optional(),
     ImportantDetails: z.string().trim().optional(),
@@ -140,7 +136,8 @@ export const updatePackageSchema = z
       delete res.packageVideo;
     }
     if (Array.isArray(data.images)) {
-      res.images = JSON.stringify(data.images.filter(Boolean));
+      const cleaned = data.images.filter(Boolean);
+      res.images = cleaned.length > 0 ? JSON.stringify(cleaned) : null;
     }
 
     return res;

@@ -108,15 +108,26 @@ export class BookingService {
         orderBy: { departureTime: "asc" },
         include: {
           package: true,
+          customerBookings: {
+            where: { status: { not: "CANCELLED" } },
+            select: { totalTravelers: true },
+          },
         },
       }),
       this.prisma.booking.count({ where }),
     ]);
 
-    const enrichedBookings = bookings.map((b) => ({
-      ...b,
-      availableSeats: Math.max(0, b.totalSeats - b.bookedSeats),
-    }));
+    const enrichedBookings = bookings.map(({ customerBookings, ...b }) => {
+      const derivedBookedSeats = customerBookings.reduce(
+        (sum, cb) => sum + (cb.totalTravelers || 0),
+        0
+      );
+      return {
+        ...b,
+        bookedSeats: derivedBookedSeats,
+        availableSeats: Math.max(0, b.totalSeats - derivedBookedSeats),
+      };
+    });
 
     return {
       bookings: enrichedBookings,
@@ -137,6 +148,10 @@ export class BookingService {
       where: { id },
       include: {
         package: true,
+        customerBookings: {
+          where: { status: { not: "CANCELLED" } },
+          select: { totalTravelers: true },
+        },
       },
     });
 
@@ -144,9 +159,16 @@ export class BookingService {
       throw new AppError("Booking not found", 404);
     }
 
+    const { customerBookings, ...bookingData } = booking;
+    const derivedBookedSeats = customerBookings.reduce(
+      (sum, cb) => sum + (cb.totalTravelers || 0),
+      0
+    );
+
     return {
-      ...booking,
-      availableSeats: Math.max(0, booking.totalSeats - booking.bookedSeats),
+      ...bookingData,
+      bookedSeats: derivedBookedSeats,
+      availableSeats: Math.max(0, bookingData.totalSeats - derivedBookedSeats),
     };
   }
 
@@ -179,7 +201,7 @@ export class BookingService {
       },
       _sum: { totalTravelers: true },
     });
-    const derivedBooked = activeBookingAgg._sum.totalTravelers ?? existing.bookedSeats;
+    const derivedBooked = activeBookingAgg._sum.totalTravelers ?? 0;
     const total = data.totalSeats !== undefined ? data.totalSeats : existing.totalSeats;
 
     if (derivedBooked > total && data.status !== "CANCELLED") {

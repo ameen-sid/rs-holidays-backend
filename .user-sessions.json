@@ -95,14 +95,22 @@
   "6": {
     "userId": 6,
     "isLoggedIn": true,
-    "lastLoginAt": "2026-12-28T05:10:25.933Z",
-    "lastActiveAt": "2026-12-28T05:10:25.933Z",
+    "lastLoginAt": "2026-12-30T05:47:16.730Z",
+    "lastActiveAt": "2026-12-30T05:47:16.730Z",
     "lastLogoutAt": null,
     "ipAddress": "::1",
     "device": "Chrome on Windows",
     "deviceType": "Desktop",
     "os": "Windows",
     "loginHistory": [
+      {
+        "timestamp": "2026-12-30T05:47:16.730Z",
+        "ipAddress": "::1",
+        "device": "Chrome on Windows",
+        "deviceType": "Desktop",
+        "os": "Windows",
+        "status": "Success"
+      },
       {
         "timestamp": "2026-12-28T05:10:25.933Z",
         "ipAddress": "::1",
