@@ -11,3 +11,5 @@ PROJECT_WORKFLOW.txt
 prisma/migrations/*
 
 .user-session.json
+
+public/uploads/*
